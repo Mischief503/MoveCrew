@@ -69,6 +69,21 @@ stop, and will auto suggest storage units to fit the cubic foot of stuff in the 
 - **The crew's card** says **Into storage: Unit #1, Unit #2** under the addresses, and the Jobs list tags it **Into
   storage**. **The customer app** says "Into storage after the move: Unit #1 (5×7×8 ft), Unit #2 (5×7×8 ft), $300 a
   month" under the day, until the account opens and shows instead.
+- **The crew lead checks the units at Finish job** (Nov 29; Options › Crew leads check storage units, on to start).
+  Richie: "Maybe the office quotes 2 storage units but they fit it in one unit , the lead needs to be able to change
+  what they will be charged for before closing the job out". Finish job opens **Storage units used** before the drive
+  back, the forms and the payment: the units **Booked for this move** (on) and the **Other free units**, each with its
+  size and price a month. Tap off a unit they didn't use, or tap on the one they used instead; it says what the
+  customer will pay ("Unit #6: $150 a month, instead of $300 for Unit #6, Unit #7."), then **These are the units ·
+  continue**. A new unit is at its price in Setup; what was put in a unit they didn't use, in the inventory, goes in
+  the first one they did. The account opens with those units, billed every month for them. **Change** by the units
+  on the lead's card does the same while the job is on (and then Finish job doesn't ask). It goes in the job's
+  activity ("Storage units used: Unit #6, $150 a month (booked: Unit #6, Unit #7, $300; Marcus)"), and the job sheet
+  says "Marcus changed the units on the job today 3:42 PM. Booked: Unit #6, Unit #7, $300 a month." If the office
+  changes the units after, the lead checks them again at Finish job.
+- A crew phone with the hosted MoveCrew sees only its own jobs, so it asks the server which units are free for the
+  move (not in a storage account, not held for a move booked before it). If it can't reach the server, only the
+  move's own units are there to tap off, and it says the office can put it in another one.
 
 ## The account's job sheet
 

@@ -132,15 +132,27 @@ const SCREENS = {
   'crew Jobs': async (p) => { await pv(p, 'crew', 'Dee'); },
   // a move into storage today: the crew lead's card with its Storage inventory open (batch 13e)
   'crew lead Jobs, storage inventory': async (p) => { await invSeed(p, true); await pv(p, 'lead', 'Marcus'); },
+  // Finish job on a move into storage: the crew lead checks the units it went into first (batch 13f), one tapped off
+  'crew lead Finish, storage units': async (p) => {
+    const id = await p.evaluate(() => {
+      const T = window.__tally, S = T.state().settings, d = new Date(), H = 36e5, t0 = Date.now() - 4 * H;
+      const m = T.newJob(Object.assign(T.blankDraft(), { name: 'Rosa Diaz-Villanueva', moveDate: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), time: '06:00', from: '418 Oak St', to: 'Warehouse', toSto: true, items: { sofa3: 1 }, stoPlan: { units: ['v6', 'v7'], prices: { v6: 150, v7: 150 }, hand: true } }), S, 'booked');
+      Object.assign(m, { status: 'active', startedAt: t0, phases: { loadStart: t0 + 0.3 * H, loadEnd: t0 + 1.5 * H, unloadStart: t0 + 2.2 * H, unloadEnd: t0 + 3.6 * H } });
+      m.assign = { truckId: 't20', crew: ['Marcus', 'Dee'] }; T.state().jobs.push(m); T.save(); T.render(); return m.id;
+    });
+    await pv(p, 'lead', 'Marcus');
+    await tap(p, '[data-act="cr:finish"][data-id="' + id + '"]', 300);
+    await tap(p, '#flow [data-act="flow:stou"][data-u="v7"]', 200);
+  },
   'crew History': async (p) => { await pv(p, 'crew', 'Dee'); await tap(p, '[data-act="cr:view"][data-v="history"]', 200); },
   'crew More': async (p) => { await pv(p, 'crew', 'Dee'); await tap(p, '[data-act="more:open"]', 250); },
   'crew Chat': async (p) => { await pv(p, 'crew', 'Dee'); await tabTo(p, 'chat'); },
 };
 // the smallest phones (320 wide), a tablet held upright, and a phone turned sideways
-const SMALL = ['owner Storage', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'call center Companies', 'call center Schedule', 'call center Quotes', 'crew lead bill, crew changes', 'owner Today', 'owner Jobs', 'owner Reports', 'owner Setup › Inventory catalog', 'owner new quote, price', 'owner job sheet, booked', 'owner job sheet, finished', 'crew lead Jobs, all clocked in', 'crew lead Jobs, job running', 'crew Jobs', 'crew lead new quote, rooms', 'crew lead new quote, check it', 'crew lead new quote, signature', 'owner job sheet, new quote to approve', 'crew lead movers panel', 'owner job sheet, crew changes'];
+const SMALL = ['owner Storage', 'crew lead Finish, storage units', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'call center Companies', 'call center Schedule', 'call center Quotes', 'crew lead bill, crew changes', 'owner Today', 'owner Jobs', 'owner Reports', 'owner Setup › Inventory catalog', 'owner new quote, price', 'owner job sheet, booked', 'owner job sheet, finished', 'crew lead Jobs, all clocked in', 'crew lead Jobs, job running', 'crew Jobs', 'crew lead new quote, rooms', 'crew lead new quote, check it', 'crew lead new quote, signature', 'owner job sheet, new quote to approve', 'crew lead movers panel', 'owner job sheet, crew changes'];
 const TABLET = ['owner Today', 'owner Reports', 'owner job sheet, booked', 'crew lead Jobs, job running'];
 const SIDEWAYS = ['call center Companies', 'call center Schedule', 'owner Today', 'owner job sheet, booked', 'owner new quote, price', 'crew lead Jobs, all clocked in', 'crew Jobs', 'crew lead new quote, rooms'];
-const NARROW = ['owner Storage', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'owner Today', 'owner Jobs', 'owner Setup › Fleet', 'owner Setup › Custom job fields', 'owner Setup › Inventory catalog', 'owner Setup › Rate card', 'owner new quote, price', 'owner job sheet, booked', 'crew lead Jobs, all clocked in', 'crew Jobs'];
+const NARROW = ['owner Storage', 'crew lead Finish, storage units', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'owner Today', 'owner Jobs', 'owner Setup › Fleet', 'owner Setup › Custom job fields', 'owner Setup › Inventory catalog', 'owner Setup › Rate card', 'owner new quote, price', 'owner job sheet, booked', 'crew lead Jobs, all clocked in', 'crew Jobs'];
 
 /* ---------- the checks, in the page (shared with layout-hosted.js) ---------- */
 const { CHECK } = require('./layoutcheck');
@@ -192,7 +204,7 @@ const { CHECK } = require('./layoutcheck');
   if (!AXE) ok(false, 'axe-core is installed for the contrast check (npm install in tests/ui)');
   else {
     const looks = [['movingday', 'light'], ['movingday', 'dark'], ['contrast', 'light'], ['hivis', 'dark'], ['cardboard', 'light'], ['terminal', 'dark']];
-    const shots = ['owner Storage', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'owner Today', 'owner job sheet, finished', 'owner new quote, price', 'owner Setup › Options', 'crew lead Jobs, job running', 'crew Jobs', 'crew lead History, a job opened', 'crew lead new quote, rooms', 'crew lead new quote, check it', 'owner job sheet, new quote to approve', 'crew lead movers panel', 'owner job sheet, crew changes'];
+    const shots = ['owner Storage', 'crew lead Finish, storage units', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'owner Today', 'owner job sheet, finished', 'owner new quote, price', 'owner Setup › Options', 'crew lead Jobs, job running', 'crew Jobs', 'crew lead History, a job opened', 'crew lead new quote, rooms', 'crew lead new quote, check it', 'owner job sheet, new quote to approve', 'crew lead movers panel', 'owner job sheet, crew changes'];
     for (const [t, m] of looks) {
       const found = [];
       for (const n of shots) {

@@ -3674,6 +3674,38 @@ export async function requote(org: string, me: J, jobId: string, b: J): Promise<
   return { ok: true, total: nq.total, message: "The new quote is on the job." };
 }
 
+/* ---------- the storage units free for a move into storage (batch 13f, Nov 29). At Finish job the crew lead checks the
+   units the move went into, and can tap on one it went into instead. A crew phone reads only the jobs it's on, so it
+   asks here which of the company's units are free for the move, worked out as the phones that see every job work
+   it out: in Setup › Storage, not in an open storage account, and not held for another move into storage booked
+   before this one (a booked, running or finished move holds its units until its account opens, and the first one
+   booked keeps a unit). Its own units count as free. ---------- */
+const STO_HOLDS = ["booked", "active", "done", "paid"];
+async function stoOpenUnits(org: string, me: J, jobId: string): Promise<J> {
+  const [S, job] = await Promise.all([getDoc(org, "org/settings"), getDoc(org, "jobs/" + jobId)]);
+  if (!job) return { ok: false, status: 404, message: "That job is not available." };
+  const office = me.role === "owner" || me.role === "dispatch";
+  if (!office && ((job.assign && job.assign.crew) || []).indexOf(me.staff) < 0) return { ok: false, status: 403, message: "Only the crew on this job can see its storage units." };
+  const units: string[] = (S && S.sto && Array.isArray(S.sto.units) ? S.sto.units : []).map((u: J) => (u && typeof u.id === "string" ? u.id : "")).filter(Boolean);
+  const base = "docs?select=doc_id,created:data->createdAt,sto:data->d->sto,plan:data->d->stoPlan,stoIn:data->d->stoIn,jobType:data->d->>jobType" +
+    "&org_id=eq." + q(org) + "&collection=eq.jobs";
+  const [accts, moves] = await Promise.all([
+    rest("GET", base + "&data->d->>jobType=eq.storage&data->>status=eq.storage"),
+    rest("GET", base + "&data->d->>toSto=eq.true&data->>status=in.(" + STO_HOLDS.join(",") + ")"),
+  ]);
+  const used: Record<string, true> = {}, held: Record<string, true> = {};
+  const ids = (a: unknown): string[] => (Array.isArray(a) ? a.filter((id) => typeof id === "string" && !!id) : []);
+  (accts || []).forEach((r: J) => ids(r.sto && r.sto.vaults).forEach((id) => { used[id] = true; }));
+  // this move holds units itself: only the moves booked before it keep theirs from it
+  const jd = job.d || {}, mine = !!jd.toSto && !jd.jobType && !jd.stoIn && STO_HOLDS.indexOf(job.status) >= 0, t0 = numP(job.createdAt);
+  const before = (r: J) => { const t = numP(r.created); return t !== t0 ? t < t0 : String(r.doc_id) < jobId; };
+  (moves || []).forEach((r: J) => {
+    if (r.doc_id === jobId || r.jobType || r.stoIn || (mine && !before(r))) return;
+    ids(r.plan && r.plan.units).forEach((id) => { held[id] = true; });
+  });
+  return { ok: true, open: units.filter((id) => !used[id] && !held[id]) };
+}
+
 async function handleApp(req: Request): Promise<Response> {
   let b: J;
   try { b = await req.json(); } catch { return json({ ok: false, message: "Bad request" }, 400); }
@@ -3782,6 +3814,12 @@ async function handleApp(req: Request): Promise<Response> {
     }
     if (b.action === "requote") {
       const out = await requote(org, me, jobId, b);
+      const st = out.status;
+      delete out.status;
+      return json(out, typeof st === "number" ? st : 200);
+    }
+    if (b.action === "sto_open") {
+      const out = await stoOpenUnits(org, me, jobId);
       const st = out.status;
       delete out.status;
       return json(out, typeof st === "number" ? st : 200);

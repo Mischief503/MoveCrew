@@ -1766,6 +1766,7 @@ var commsApi={
   job:function(id){return commsPost({action:'job',jobId:id})},
   forms:function(id){return commsPost({action:'forms',jobId:id})},
   short:function(id){return commsPost({action:'short',jobId:id})},
+  stoOpen:function(id){return commsPost({action:'sto_open',jobId:id})},   // the storage units free for a move into storage (batch 13f)
   eta:function(id,m){return commsPost({action:'eta',jobId:id,minutes:m})},
   remind:function(id){return commsPost({action:'remind',jobId:id})},
   custInvite:function(id,url){return commsPost({action:'invite_app',jobId:id,url:url})},
@@ -2176,6 +2177,7 @@ var OPTS=[
   {g:'field',k:'truckDown',t:'Truck down button',h:'The crew can tell the office a truck broke down, and where it is.'},
   {g:'bill',k:'leadPay',t:'Crew leads collect payment',h:'Leads take the payment at the end of the job. Off: leads get the signatures, and the office collects.'},
   {g:'bill',k:'leadCharges',t:'Crew leads add charges and credits',h:'Stairs, parking or a damage credit, added to the bill on the job.'},
+  {g:'bill',k:'stoCrew',t:'Crew leads check storage units',h:'At Finish job on a move into storage, the crew lead checks the units the things went into, and changes them when they fit in fewer or went into another one. The customer is billed for those every month. Off: the units stay as booked, and the office changes them.'},
   {g:'bill',k:'crewAdd',t:'Crew leads add movers on site',h:'When a mover joins or leaves during the job, the lead puts it in, and the bill charges that time at the rate for that crew.'},
   {g:'bill',k:'crewSign',t:'Customer signs for a bigger crew',h:'When more movers are on a job than quoted, the customer signs for them and their rate: in the customer app, or on the lead’s phone before loading, and again when someone joins. The job can’t be finished until they do, or the owner waives it.'},
   {g:'bill',k:'gpsMiles',t:'Miles back to the shop by GPS',h:'On mileage moves, the phone looks up the miles from the truck to the shop at bill-out. Off: the quote’s miles, which the lead can change.'},
@@ -3425,7 +3427,7 @@ function stoCap(u){
   return n.length>=3?Math.round(n[0]*n[1]*n[2]):n.length===2?Math.round(n[0]*n[1]*STO_HIGH):0;
 }
 function stoToIs(x){var d=x&&x.d?x.d:x;return !!d&&!!d.toSto&&!jobTypeOf(d)&&!stoIs(d)}
-function stoPlanOf(x){var d=x&&x.d?x.d:x,p=(d&&d.stoPlan)||{};return {units:Array.isArray(p.units)?p.units.filter(function(id){return typeof id==='string'&&!!id}):[],prices:p.prices&&typeof p.prices==='object'?Object.assign({},p.prices):{},hand:!!p.hand}}
+function stoPlanOf(x){var d=x&&x.d?x.d:x,p=(d&&d.stoPlan)||{};return {units:Array.isArray(p.units)?p.units.filter(function(id){return typeof id==='string'&&!!id}):[],prices:p.prices&&typeof p.prices==='object'?Object.assign({},p.prices):{},hand:!!p.hand,checked:stoChecked(p.checked)}}
 function stoPlanMonthly(P){return round2(P.units.reduce(function(a,id){return a+num(P.prices[id])},0))}
 function stoSorted(ids,S){var o={};stoCfg(S).units.forEach(function(u,i){if(u)o[u.id]=i});return ids.slice().sort(function(a,b){return (o[a]==null?1e9:o[a])-(o[b]==null?1e9:o[b])})}
 // a booked, running or just-finished move into storage holds its units until its account opens
@@ -3491,7 +3493,7 @@ function stoPlanHtml(j){
   var mo=round2(ids.reduce(function(a,id){var x=P.prices[id];return a+(x!=null&&x!==''?num(x):num((stoUnit(id,S)||{}).rate))},0));
   var hold=['booked','active','done','paid'].indexOf(j.status)>=0;
   return '<div class="sec" data-meta="'+esc(stoWords(ids,S))+'"><h3>Storage</h3>'+
-    '<p style="margin:0 0 6px">Into storage after this move: '+(ids.length?'<b>'+esc(stoWords(ids,S))+'</b> · '+money(mo)+' a month.'+(cf?' They hold '+fmtInt(cap)+' cu ft, for about '+fmtInt(cf)+' cu ft of things.':''):'no unit yet.')+'</p>'+
+    '<p style="margin:0 0 6px">Into storage after this move: '+(ids.length?'<b>'+esc(stoWords(ids,S))+'</b> · '+money(mo)+' a month.'+(cf?' They hold '+fmtInt(cap)+' cu ft, for about '+fmtInt(cf)+' cu ft of things.':''):'no unit yet.')+'</p>'+stoCheckedHtml(P,S)+
     (gone.length?'<p class="hint" style="margin:0 0 6px;color:var(--due)">'+esc(stoWords(gone,S)+(gone.length===1?' was taken, so it’s':' were taken, so they’re')+' off this move. Tap another below.')+'</p>':'')+
     (ids.length&&cf>cap?'<p class="hint" style="margin:0 0 6px;color:var(--due)">'+esc(fmtInt(cf-cap)+' cu ft short: add a unit.')+'</p>':'')+
     '<p class="hint" style="margin:0 0 8px">'+esc((hold?'Held for this move. ':'Held for this move once it’s booked. ')+'When the move is done it goes into storage by itself, billed every month from '+(j.d.moveDate?fmtDate(stoInDay(j)):'the move day')+'.')+'</p>'+
@@ -3761,7 +3763,93 @@ document.addEventListener('change',function(e){
 // what's typed on a storage form, kept across redraws
 document.addEventListener('input',function(e){var t=e.target;if(!t||!t.dataset||t.dataset.stof===undefined||!t.dataset.k)return;stoPick(t.dataset.k)[t.dataset.stof]=t.value});
 // the crew's card: where the things go (or come from)
-function stoCrewLine(j){var d=j.d||{},a=d.stoIn,b=d.stoOut;if(a&&a.words)return '<p class="cc-sub" style="margin:-4px 0 8px"><b>Into storage:</b> '+esc(a.words)+'</p>';if(b&&b.words)return '<p class="cc-sub" style="margin:-4px 0 8px"><b>From storage:</b> '+esc(b.words)+'</p>';if(stoToIs(j)){var pl=stoPlanOf(j).units;return '<p class="cc-sub" style="margin:-4px 0 8px"><b>Into storage:</b> '+esc(pl.length?stoWords(pl):'at the warehouse')+'</p>'}return ''}
+/* ---------- the units a move into storage went into, checked by the crew lead (batch 13f, Nov 29; Richie: "Maybe the
+   office quotes 2 storage units but they fit it in one unit , the lead needs to be able to change what they will be
+   charged for before closing the job out"). Options › Crew leads check storage units. At Finish job, before the bill,
+   the customer's signature and the payment, the lead taps off a unit they didn't use, or taps on one they used
+   instead: one that's free (a crew phone with the shared store reads only its own jobs, so it asks the server which
+   are), or one held for this move. When the account opens (stoSweep) it's billed every month for those. Change on
+   the crew's card does the same before then. d.stoPlan.checked {by, ts, was (the units before), wasMo (their month)};
+   the office changing the units after takes it off, so the lead checks again. ---------- */
+function stoCrewOn(){return opt('storage')&&opt('stoCrew')}
+function stoChecked(c){if(!c||typeof c!=='object'||!c.by)return null;return {by:String(c.by),ts:num(c.ts),was:Array.isArray(c.was)?c.was.filter(function(id){return typeof id==='string'&&!!id}):[],wasMo:round2(num(c.wasMo))}}
+function stoSame(a,b){return a.length===b.length&&a.every(function(id){return b.indexOf(id)>=0})}
+// asked at Finish job: a move into storage, not in storage yet, whose units the crew hasn't checked
+function stoAsk(j){return stoCrewOn()&&stoToIs(j)&&!j.d.stoIn&&!stoPlanOf(j).checked}
+// a unit's price for this move: the price it was booked at, or the unit's price now
+function stoPriceIn(P,id,S){var x=P.prices[id];return x!=null&&x!==''?round2(num(x)):round2(num((stoUnit(id,S)||{}).rate))}
+// this phone sees every job (the office, or MoveCrew on one device), so it knows which units are free
+function stoAllSeen(){return sync.mode!=='shared'||canEditJobs()}
+// the units the lead picks from, in Setup's order: the move's own and the others free for it
+function stoCrewUnits(j,f){
+  var S=state.settings,P=stoPlanOf(j),ok={};
+  (stoAllSeen()?stoOpenFor(j.id,S).map(function(u){return u.id}):(f&&f.sto&&f.sto.open)||[]).forEach(function(id){ok[id]=1});
+  // its own: free for it, or (a crew phone, which can't tell) every one still in Setup
+  if(!stoAllSeen())P.units.forEach(function(id){if(stoUnit(id,S))ok[id]=1});
+  return stoCfg(S).units.filter(function(u){return !!u&&!!ok[u.id]});
+}
+function stoUnitsInit(j){
+  var f=ui.flow;f.step='units';f.sto={ids:[],open:null,ask:''};
+  var ok={};stoCrewUnits(j,f).forEach(function(u){ok[u.id]=1});
+  f.sto.ids=stoPlanOf(j).units.filter(function(id){return ok[id]});
+  if(stoAllSeen())return;
+  var tc=window.tallyComms;
+  if(!tc||!tc.stoOpen){f.sto.ask='no';return}
+  f.sto.ask='wait';
+  tc.stoOpen(j.id).then(function(r){
+    if(ui.flow!==f)return;
+    if(r&&r.ok&&Array.isArray(r.open)){f.sto.open=r.open.filter(function(id){return typeof id==='string'});f.sto.ask=''}else f.sto.ask='no';
+    renderFlow();
+  });
+}
+// the step: the units booked for the move and the others free for it, as chips; what the customer will pay a month
+function stoUnitsStep(j,f){
+  var S=state.settings,P=stoPlanOf(j),L=stoCrewUnits(j,f),ids=stoSorted(f.sto.ids,S),was=P.units,wasMo=stoPlanMonthly(P);
+  var mo=round2(ids.reduce(function(a,id){return a+stoPriceIn(P,id,S)},0)),same=stoSame(ids,was);
+  var own=L.filter(function(u){return was.indexOf(u.id)>=0}),other=L.filter(function(u){return was.indexOf(u.id)<0});
+  var chips=function(list,label){return '<div class="chips" role="group" aria-label="'+label+'">'+list.map(function(u){return stoChip(u,ids.indexOf(u.id)>=0,'flow:stou','',P.prices[u.id])}).join('')+'</div>'};
+  var sum=!ids.length?(L.length?'Tap the unit or units the things went into.':'No unit is free. The office puts it in one.')
+    :stoWords(ids,S)+': '+money(mo)+' a month'+(same?', as booked.':was.length?', instead of '+money(wasMo)+' for '+stoWords(was,S)+'.':'.');
+  var more=f.sto.ask==='wait'?'Checking which other units are free…':f.sto.ask==='no'?'MoveCrew couldn’t check which other units are free. The office can put it in another one.':!other.length?'No other unit is free.':'';
+  var h=function(t){return '<h3 style="font-size:15px;margin:14px 0 6px">'+t+'</h3>'};
+  return '<h2>Storage units used</h2><p class="hint">'+esc(j.d.name||'The customer')+'’s things go into storage when you finish, billed every month for the units they’re in. Tap off a unit you didn’t use, or tap the one you used instead.</p>'+
+    (own.length?h('Booked for this move')+chips(own,'Booked for this move'):'')+
+    h(own.length?'Other free units':'Free units')+(other.length?chips(other,own.length?'Other free units':'Free units'):'')+
+    (more?'<p class="hint" role="status" style="margin:4px 0 0">'+esc(more)+'</p>':'')+
+    '<div class="card" style="margin-top:12px"><b>'+esc(sum)+'</b></div>'+
+    '<button class="btn primary bigbtn" data-act="flow:stook">'+(f.finishAfter?'These are the units · continue':'Save the units')+'</button><p class="hint" id="flowErr" role="alert"></p>';
+}
+function stoUnitsSave(){
+  var f=ui.flow,j=f&&byId(f.jobId);if(!j||f.step!=='units')return;
+  var S=state.settings,who=f.who||myName()||'the crew',L=stoCrewUnits(j,f),ok={};L.forEach(function(u){ok[u.id]=1});
+  var ids=stoSorted(f.sto.ids.filter(function(id){return ok[id]}),S);
+  if(L.length&&!ids.length){flowFail('Tap the unit or units the things went into.');return}
+  var P=stoPlanOf(j),was=P.units.slice(),wasMo=stoPlanMonthly(P),same=!ids.length||stoSame(ids,was),pr={};
+  ids.forEach(function(id){pr[id]=stoPriceIn(P,id,S)});
+  var np=ids.length?{units:ids,prices:pr,hand:true}:{units:was,prices:P.prices,hand:P.hand};
+  np.checked={by:who,ts:Date.now(),was:was,wasMo:wasMo};j.d.stoPlan=np;
+  var mo=stoPlanMonthly(stoPlanOf(j)),moved=0;
+  // its inventory: what was put in a unit it didn't use goes in the first one it did
+  if(!same){var keep={};ids.forEach(function(id){keep[id]=1});siOf(j).forEach(function(x){if(x&&x.unit&&!keep[x.unit]){x.unit=ids[0];moved++}})}
+  logEv(j,!ids.length?'No storage unit was free at Finish job: the office puts it in one ('+who+')'
+    :same?'Storage units checked: '+stoWords(ids,S)+', '+money(mo)+' a month ('+who+')'
+    :'Storage units used: '+stoWords(ids,S)+', '+money(mo)+' a month (booked: '+(was.length?stoWords(was,S)+', '+money(wasMo):'no unit')+'; '+who+')'+(moved?'. '+siWord(moved)+' in its inventory moved to '+stoUnitName(ids[0])+'.':''));
+  save();f.step='';
+  var say=same?'':'Units: '+stoWords(ids,S)+', '+money(mo)+' a month.';
+  if(f.finishAfter){
+    if(needsBack(j)){backInit(j);renderFlow();if(say)toast(say);return}   // the drive back next, then it finishes
+    f.finishAfter=false;finishNow(j,who);return;
+  }
+  ui.flow=null;renderFlow();renderTab();if(ui.jobId)renderSheet();toast(say||'Units saved.');
+}
+// the office's job sheet: who checked the units, and what was booked when they changed them
+function stoCheckedHtml(P,S){
+  var c=P.checked;if(!c)return '';
+  var w=c.ts?' '+whenWords(c.ts):'';
+  return '<p class="hint" style="margin:0 0 6px">'+esc(stoSame(c.was,P.units)?c.by+' checked the units on the job'+w+'.'
+    :c.by+' changed the units on the job'+w+'. Booked: '+(c.was.length?stoWords(c.was,S)+', '+money(c.wasMo)+' a month':'no unit')+'.')+'</p>';
+}
+function stoCrewLine(j,lead,me){var d=j.d||{},a=d.stoIn,b=d.stoOut;if(a&&a.words)return '<p class="cc-sub" style="margin:-4px 0 8px"><b>Into storage:</b> '+esc(a.words)+'</p>';if(b&&b.words)return '<p class="cc-sub" style="margin:-4px 0 8px"><b>From storage:</b> '+esc(b.words)+'</p>';if(stoToIs(j)){var pp=stoPlanOf(j),pl=pp.units,ch=!!lead&&stoCrewOn()&&j.status==='active';return '<p class="cc-sub" style="margin:-4px 0 8px"><b>Into storage:</b> '+esc(pl.length?stoWords(pl):'at the warehouse')+(pp.checked&&stoCrewOn()?' · checked by '+esc(pp.checked.by):'')+(ch?' <button class="btn sm ghost" data-act="sto:units" data-id="'+j.id+'" data-who="'+esc(me||'')+'" aria-label="Change the storage units">Change</button>':'')+'</p>'}return ''}
 // Today: storage bills past due (two on their own rows, more on one)
 function stoAlerts(){
   var L=stoAccounts().filter(function(j){return !j.test&&stoLate(j)}).sort(function(a,b){return stoDueSince(a)<stoDueSince(b)?-1:1});
@@ -7918,7 +8006,7 @@ function crewKit(me){
     var testTag=j.test?' <span class="pill" style="border:1px dashed var(--muted);background:transparent">Test</span>':'';
     var body='<div class="cc-sub">Crew: '+(crewLine||'none yet')+'</div>'+crewLeadLine(j)+crewHint+(asLead?mvLine(j,me)+crewLines(j,me,false):'')+truckLines+
       (j.actualHours>0&&(j.status==='done'||j.status==='paid')?'<div class="cc-sub"><b>'+esc(payLine(j,true,me))+'</b></div>':'')+
-      '<div class="cc-route">'+addrRoles(j).map(function(r){return '<div><small>'+esc(r[1])+'</small>'+map(j.d[r[0]])+'</div>'}).join('')+'</div>'+stoCrewLine(j)+
+      '<div class="cc-route">'+addrRoles(j).map(function(r){return '<div><small>'+esc(r[1])+'</small>'+map(j.d[r[0]])+'</div>'}).join('')+'</div>'+stoCrewLine(j,asLead,me)+
       notesSec+matsSec+photoSec+siCrewHtml(j)+crewClaimHtml(j,me,asLead)+runSec;
     var est=['booked','active'].indexOf(j.status)>=0?(multiDay(j)?'Est. '+(Math.round(dayHoursOf(j,(onDate(j,t)||{i:0}).i)*2)/2)+' h':estLine(j)):'';
     if(fold){var hk='h:'+j.id,fin=['done','paid'].indexOf(j.status)>=0,dayW=onDate(j,t)?'Today':fmtDate(j.d.moveDate);
@@ -11661,6 +11749,7 @@ function demoPhases(j){
 }
 // office: finished from the job sheet, where the office can set the hours itself (no drive-back step)
 function finishJob(j,who,office){
+  if(!office&&stoAsk(j)){startFlow(j.id,who,false,{units:true,noBack:true,finishAfter:true});return}   // the storage units used first: they're what the customer is billed for
   if(!office&&needsBack(j)){startFlow(j.id,who,false,{finishAfter:true});return}   // the drive back to the shop goes on the bill first
   finishNow(j,who);
 }
@@ -12434,12 +12523,13 @@ document.addEventListener('click',function(){setTimeout(navSync,0)});
 function startFlow(id,who,finishing,opts){
   opts=opts||{};var j=byId(id);
   ui.flow={jobId:id,who:who||'',method:'',finishing:!!finishing,fin:!!finishing||!!opts.noBack||!!opts.finishAfter,crewOnly:!!opts.crewOnly,thenLoad:!!opts.thenLoad};
-  if(j&&(opts.back?backApplies(j):!opts.noBack&&who!=='Office'&&needsBack(j))){backInit(j);ui.flow.finishAfter=!!opts.finishAfter}
+  if(j&&opts.units&&stoCrewOn()&&stoToIs(j)&&!j.d.stoIn){stoUnitsInit(j);ui.flow.finishAfter=!!opts.finishAfter}
+  else if(j&&(opts.back?backApplies(j):!opts.noBack&&who!=='Office'&&needsBack(j))){backInit(j);ui.flow.finishAfter=!!opts.finishAfter}
   renderFlow();
   if(j&&ui.flow&&ui.flow.step==='back'&&j.quote.kind==='mileage'&&!j.back)backGps(false);   // the miles back, from where the truck is
   payLoad(!!(pay.cfg&&pay.cfg.reason==='down'))
 }
-function closeFlow(){var fl=ui.flow,fj=fl&&byId(fl.jobId);if(fl&&fl.step==='back'&&fl.finishAfter&&fj&&fj.status==='active')toast('The job stays open until you bill out.');else if(fl&&fl.finishing&&fj&&fj.status==='active'&&formsPending(fj).length)toast('The job stays open until the customer signs.');ui.flow=null;cardDrop();renderFlow();renderTab();renderSheet();if(fj)commsFormsCheck(fj)}
+function closeFlow(){var fl=ui.flow,fj=fl&&byId(fl.jobId);if(fl&&(fl.step==='back'||fl.step==='units')&&fl.finishAfter&&fj&&fj.status==='active')toast(fl.step==='units'?'The job stays open until you check the units and finish.':'The job stays open until you bill out.');else if(fl&&fl.finishing&&fj&&fj.status==='active'&&formsPending(fj).length)toast('The job stays open until the customer signs.');ui.flow=null;cardDrop();renderFlow();renderTab();renderSheet();if(fj)commsFormsCheck(fj)}
 
 /* ---------- the drive back to the shop, at bill-out ----------
    When the bill counts the drive from the shop, the crew lead is still at the customer's when the job is
@@ -12690,8 +12780,9 @@ function renderFlow(){
   var el=$('#flow'),f=ui.flow,j=f?byId(f.jobId):null;
   if(!j||state.ui.role==='crew'){ui.flow=null;el.hidden=true;el.innerHTML='';syncLock();return}
   if(f.step==='back'&&!backApplies(j))f.step='';   // the office took over the bill meanwhile
+  if(f.step==='units'&&!(stoCrewOn()&&stoToIs(j)&&!j.d.stoIn))f.step='';   // the office changed the move meanwhile
   if(f.paidSeen!=null&&paidOf(j)!==f.paidSeen)f.amt=0;   // a payment went through: the amount starts again from what is left
-  if(f.step!=='back'&&f.finishing&&j.status==='active'&&!formsPending(j).length){f.finishing=false;setStatus(j,'done');save();toast('Signed. Job finished'+(j.actualHours?' in '+j.actualHours+' h':'')+'.')}
+  if(f.step!=='back'&&f.step!=='units'&&f.finishing&&j.status==='active'&&!formsPending(j).length){f.finishing=false;setStatus(j,'done');save();toast('Signed. Job finished'+(j.actualHours?' in '+j.actualHours+' h':'')+'.')}
   // the forms are signed at the end of the move: a deposit on a job that hasn't started goes straight to payment
   var req=formsRequired(j),pend=['active','done','paid'].indexOf(j.status)>=0?formsPending(j):[],bal=balOf(j),body,label;
   if(f.crewOnly){
@@ -12700,6 +12791,7 @@ function renderFlow(){
     if(!cf){ui.flow=null;el.hidden=true;el.innerHTML='';syncLock();if(f.thenLoad&&j.status==='active'&&phaseNext(j)===0)phaseTap(j,0,f.who,f.signed?'Signed: '+f.signed+'. ':'');else{renderTab();if(ui.jobId)renderSheet()}return}
     pend=[cf];body=crewStep(j,cf);label=(f.thenLoad?'Before loading':'On the job')+' · Bigger crew';
   }
+  else if(f.step==='units'){body=stoUnitsStep(j,f);label='Before you finish'}
   else if(f.step==='back'){body=backStep(j,f);label='Before you bill out'}
   else if(pend.length){body=formStep(j,pend[0]);label=(f.finishing?'Sign to close the job · ':'')+'Form '+(req.length-pend.length+1)+' of '+req.length}
   else if(bal>0&&canCollect()&&!(invoiceJob(j)&&(f.fin||f.who!=='Office'||state.ui.role==='lead'))){body=payStep(j);label='Payment'}
@@ -12708,9 +12800,9 @@ function renderFlow(){
   el.innerHTML='<div class="flow-head"><div><b>'+esc(j.d.name)+'</b><br><small>'+label+'</small></div><button class="btn sm" data-act="flow:close">Exit</button></div><div class="flow-body">'+body+'</div>';
   el.hidden=false;syncLock();
   var nb=$('.flow-body',el);if(nb&&prev)nb.scrollTop=keep;
-  if(f.step!=='back'&&pend.length)initSig();
+  if(f.step!=='back'&&f.step!=='units'&&pend.length)initSig();
   f.paidSeen=paidOf(j);f.pendSeen=f.crewOnly?formsPending(j).length:pend.length;
-  if(f.step!=='back'&&!pend.length&&bal>0&&canCollect()&&!invoiceJob(j)&&payCardOn()&&flowMethodStripe(j)==='card')cardMount(j);
+  if(f.step!=='back'&&f.step!=='units'&&!pend.length&&bal>0&&canCollect()&&!invoiceJob(j)&&payCardOn()&&flowMethodStripe(j)==='card')cardMount(j);
   payPoll();
 }
 
@@ -12895,7 +12987,7 @@ document.addEventListener('click',function(e){
     case 'sto:plan':{var plj=byId(ui.jobId);if(!plj||!stoToIs(plj)||plj.d.stoIn||!canEditJobs())break;var plp=stoPlanOf(plj),plu=t.dataset.u,pli=plp.units.indexOf(plu);
       if(pli>=0){plp.units.splice(pli,1);delete plp.prices[plu]}
       else{if(stoUsedBy()[plu]||stoHeldBy(plj.id)[plu]){toast(stoUnitName(plu)+' was just taken.');renderSheet();break}plp.units.push(plu);plp.prices[plu]=round2(num((stoUnit(plu)||{}).rate))}
-      plp.units=stoSorted(plp.units);plp.hand=true;plj.d.stoPlan=plp;logEv(plj,'Units for storage: '+(stoWords(plp.units)||'none')+', '+money(stoPlanMonthly(plp))+' a month'+(myName()?' · '+myName():''));save();renderSheet();stoTick();break}
+      plp.units=stoSorted(plp.units);plp.hand=true;delete plp.checked;plj.d.stoPlan=plp;logEv(plj,'Units for storage: '+(stoWords(plp.units)||'none')+', '+money(stoPlanMonthly(plp))+' a month'+(myName()?' · '+myName():''));save();renderSheet();stoTick();break}
     case 'sto:pick':{var spk=stoPick(t.dataset.k),spu=t.dataset.u,spi=spk.vaults.indexOf(spu);if(spi>=0)spk.vaults.splice(spi,1);else spk.vaults.push(spu);if(/^mv:/.test(t.dataset.k))renderSheet();else renderSettings();break}
     case 'sto:in':{var smj=byId(ui.jobId);if(!smj||!canEditJobs()||stoIs(smj)||(smj.d.stoIn&&byId(smj.d.stoIn.id)))break;var sp=stoPick('mv:'+smj.id);
       if(!sp.vaults.length){toast('Pick at least one unit.');break}
@@ -13178,6 +13270,9 @@ document.addEventListener('click',function(e){
     case 'back:gps':backGps(true);break;
     case 'back:mode':if(ui.flow&&ui.flow.back){ui.flow.back.mode=t.dataset.m==='sofar'?'sofar':'odo';renderFlow()}break;
     case 'flow:close':closeFlow();break;
+    case 'sto:units':{var suj=byId(t.dataset.id);if(!suj||!stoCrewOn()||!stoToIs(suj)||suj.d.stoIn||suj.status!=='active')break;startFlow(suj.id,t.dataset.who,false,{units:true,noBack:true});break}
+    case 'flow:stou':{var fsf=ui.flow;if(!fsf||fsf.step!=='units'||!fsf.sto)break;var fsi=fsf.sto.ids.indexOf(t.dataset.u);if(fsi>=0)fsf.sto.ids.splice(fsi,1);else fsf.sto.ids.push(t.dataset.u);renderFlow();break}
+    case 'flow:stook':stoUnitsSave();break;
     case 'flow:clearsig':clearSig();break;
     /* movers joining or leaving on site */
     case 'mv:open':mvOpen(t.dataset.id,t.dataset.who||fieldMe());break;
@@ -13513,7 +13608,7 @@ else if(location.hash==='#sos')ui.sosWant=true;   // the link in an emergency te
 (function migrate11(){if(window.claude&&typeof window.claude.use==='function')return;var n=0;state.jobs.forEach(function(j){if((crewAdjs(j).length||/^c[34]:/.test(String(j.clockSig||'')))&&clockStale(j)){rebill(j,'worked out again');n++}});if(n)save()})();
 (function migrate9(){var h=state.ui.sosHide||{},n=Date.now();Object.keys(h).forEach(function(k){if(!(n-h[k]<864e5))delete h[k]});state.ui.sosHide=h})();
 applyTheme();chatInit();syncBoot();render();resumeGeo();commsBaseline();
-if(window.__TALLY_TEST)window.__tally={state:function(){return state},sync:sync,chat:chat,save:save,syncOut:syncOut,jobDoc:jobDoc,comms:comms,ui:ui,people:people,loadPeople:loadPeople,pay:pay,qrSvg:qrSvg,sos:sos,sosSync:sosSync,sosAll:sosAll,sosRefresh:sosRefresh,calc:calc,moveKind:moveKind,kindLine:kindLine,clockBill:clockBill,clockSig:clockSig,bidActual:bidActual,conflictsFor:conflictsFor,paidToday:paidToday,crewMs:crewMs,shiftMs:shiftMs,render:render,themes:THEMES,varsFor:varsFor,contrastOf:contrastOf,needsSched:needsSched,jobTrucks:jobTrucks,trucksNoDriver:trucksNoDriver,canDrive:canDrive,defaultSettings:defaultSettings,rqBuild:rqBuild,rqKey:rqKey,rqItemsArr:rqItemsArr,docToJob:docToJob,canon:canon,mvAdd:mvAdd,billHours:billHours,clockRows:clockRows,clockStale:clockStale,schedRecs:schedRecs,schedOf:schedOf,dayLoad:dayLoad,dirApply:dirApply,openJob:openJob,billCrewAt:billCrewAt,mvRate:mvRate,applyClock:applyClock,mvSummary:mvSummary,billOld:billOld,mvUndo:mvUndo,backTry:backTry,crewForm:crewForm,crewReq:crewReq,crewShort:crewShort,crewShortN:crewShortN,crewPut:crewPut,formsPending:formsPending,planDay:planDay,fitAt:fitAt,fitTimes:fitTimes,needOf:needOf,nextRoom:nextRoom,deskLoad:deskLoad,deskRecs:deskRecs,deskCos:deskCos,dayPlanOf:dayPlanOf,moversOn:moversOn,rateCardOf:rateCardOf,hmMin:hmMin,minHm:minHm,dayLoadIn:dayLoadIn,loadWords:loadWords,availWords:availWords,carryDraft:carryDraft,fitIn:fitIn,slotWords:slotWords,slotNo:slotNo,fitWhy:fitWhy,custMoveOf:custMoveOf,emailKey:emailKey,walkLink:walkLink,walkVidsHtml:walkVidsHtml,walkCalls:walkCalls,walkDueC:walkDueC,walkAdopt:walkAdopt,walkSweepSoon:walkSweepSoon,walkW:walkW,wk:function(){return wk},custSurveyHtml:custSurveyHtml,walkMinsW:walkMinsW,custMoves:custMoves,custPeople:custPeople,custStage:custStage,custDueNow:custDueNow,csTipAmt:csTipAmt,tipsOf:tipsOf,custBookWhy:custBookWhy,custCur:custCur,custCrewForm:custCrewForm,crewWhen:crewWhen,reqOpen:reqOpen,reqRange:reqRange,tipAskJ:tipAskJ,flowTipAsk:flowTipAsk,flowTipAmt:flowTipAmt,csAgainWhy:csAgainWhy,custCatalog:custCatalog,totalOf:totalOf,jobDiff:jobDiff,ccQuotes:ccQuotes,salesStage:salesStage,salesLine:salesLine,salesReport:salesReport,salesMissed:salesMissed,jobName:jobName,webQuoteRead:webQuoteRead,leadNotice:leadNotice,ringPoll:ringPoll,ringShow:ringShow,salesRunsOut:salesRunsOut,commOf:commOf,surveyOf:surveyOf,surveyText:surveyText,quoteUntil:quoteUntil,salesBodyC:salesBodyC,custCardHtml:custCardHtml,custNextHtml:custNextHtml,payrollData:payrollData,paySheets:paySheets,xlsxBook:xlsxBook,csvOf:csvOf,tsvOf:tsvOf,periodOf:periodOf,lastPeriod:lastPeriod,periodStep:periodStep,payCfg:payCfg,splitCents:splitCents,tipShares:tipShares,jobOwnMs:jobOwnMs,hrHas:hrHas,canHR:canHR,hrOnly:hrOnly,payUi:payUi,crc32:crc32,sidesOf:sidesOf,rateCardHtml:rateCardHtml,balOf:balOf,money:money,takePhotos:takePhotos,phonePhotos:phonePhotos,shrink:shrink,phone:phone,claimsOf:claimsOf,claimAdd:claimAdd,claimSet:claimSet,releasedOf:releasedOf,custClaimOk:custClaimOk,claimsCard:claimsCard,custClaimsHtml:custClaimsHtml,csClaimGo:csClaimGo,docToJob2:docToJob,truckDueAlerts:truckDueAlerts,jobDays:jobDays,onDate:onDate,daySpans:daySpans,dayHoursOf:dayHoursOf,splitHours:splitHours,minusPauses:minusPauses,endDay:endDay,resumeDay:resumeDay,jobPaused:jobPaused,dayNow:dayNow,canEndDay:canEndDay,setDays:setDays,laterDayMiss:laterDayMiss,blockOfDay:blockOfDay,jobTypeOf:jobTypeOf,laborKindOf:laborKindOf,crewOnly:crewOnly,priced:priced,addrRoles:addrRoles,routeWords:routeWords,invoiceJob:invoiceJob,invDue:invDue,invState:invState,invSweep:invSweep,invLine:invLine,termsOf:termsOf,packDayFrom:packDayFrom,setStatus:setStatus,phaseNext:phaseNext,custKindHtml:custKindHtml,opt:opt,blankDraft:blankDraft,finishNow:finishNow,ldSync:ldSync,ldRateFor:ldRateFor,addrState:addrState,ldInter:ldInter,roadDays:roadDays,ldNow:ldNow,ldWeigh:ldWeigh,ldWeightBill:ldWeightBill,ldBilledLater:ldBilledLater,ldCustInfo:ldCustInfo,custLdHtml:custLdHtml,ldDayAlerts:ldDayAlerts,flowAmtNow:flowAmtNow,stoIs:stoIs,stoOf:stoOf,stoCfg:stoCfg,stoSweep:stoSweep,stoFrom:stoFrom,stoClose:stoClose,stoReopen:stoReopen,stoBills:stoBills,stoDueSince:stoDueSince,stoLate:stoLate,stoMonthly:stoMonthly,stoCustInfo:stoCustInfo,stoBillDates:stoBillDates,stoNext:stoNext,stoOutJob:stoOutJob,stoNewAcct:stoNewAcct,stoAlerts:stoAlerts,stoUsedBy:stoUsedBy,stoReportCard:stoReportCard,stoSetVaults:stoSetVaults,stoPriceOf:stoPriceOf,stoLock:stoLock,stoUnitLine:stoUnitLine,stoCap:stoCap,stoSuggest:stoSuggest,canRefund:canRefund,refundLeft:refundLeft,siOn:siOn,siAll:siAll,siUnits:siUnits,siTake:siTake,siNextN:siNextN,siCan:siCan,siMove:siMove,tapOn:tapOn,tapCan:tapCan,tapWhy:tapWhy,stripeWays:stripeWays,flowMethodStripe:flowMethodStripe,stoAutoTick:stoAutoTick,stoCardName:stoCardName,custStoCard:custStoCard,stoTick:stoTick,stripeCards:stripeCards,stoPlanFor:stoPlanFor,stoPlanOf:stoPlanOf,stoHeldBy:stoHeldBy,stoOpenFor:stoOpenFor,stoToIs:stoToIs,stoPlanCust:stoPlanCust,stoSweep:stoSweep,sheetKindLine:sheetKindLine,stoCrewLine:stoCrewLine,stoNewJob:stoNewJob,stoFree:stoFree,custDetailsHtml:custDetailsHtml,newJob:newJob,ldSheetSet:ldSheetSet,paidOf:paidOf,addPayment:addPayment};
+if(window.__TALLY_TEST)window.__tally={state:function(){return state},sync:sync,chat:chat,save:save,syncOut:syncOut,jobDoc:jobDoc,comms:comms,ui:ui,people:people,loadPeople:loadPeople,pay:pay,qrSvg:qrSvg,sos:sos,sosSync:sosSync,sosAll:sosAll,sosRefresh:sosRefresh,calc:calc,moveKind:moveKind,kindLine:kindLine,clockBill:clockBill,clockSig:clockSig,bidActual:bidActual,conflictsFor:conflictsFor,paidToday:paidToday,crewMs:crewMs,shiftMs:shiftMs,render:render,themes:THEMES,varsFor:varsFor,contrastOf:contrastOf,needsSched:needsSched,jobTrucks:jobTrucks,trucksNoDriver:trucksNoDriver,canDrive:canDrive,defaultSettings:defaultSettings,rqBuild:rqBuild,rqKey:rqKey,rqItemsArr:rqItemsArr,docToJob:docToJob,canon:canon,mvAdd:mvAdd,billHours:billHours,clockRows:clockRows,clockStale:clockStale,schedRecs:schedRecs,schedOf:schedOf,dayLoad:dayLoad,dirApply:dirApply,openJob:openJob,billCrewAt:billCrewAt,mvRate:mvRate,applyClock:applyClock,mvSummary:mvSummary,billOld:billOld,mvUndo:mvUndo,backTry:backTry,crewForm:crewForm,crewReq:crewReq,crewShort:crewShort,crewShortN:crewShortN,crewPut:crewPut,formsPending:formsPending,planDay:planDay,fitAt:fitAt,fitTimes:fitTimes,needOf:needOf,nextRoom:nextRoom,deskLoad:deskLoad,deskRecs:deskRecs,deskCos:deskCos,dayPlanOf:dayPlanOf,moversOn:moversOn,rateCardOf:rateCardOf,hmMin:hmMin,minHm:minHm,dayLoadIn:dayLoadIn,loadWords:loadWords,availWords:availWords,carryDraft:carryDraft,fitIn:fitIn,slotWords:slotWords,slotNo:slotNo,fitWhy:fitWhy,custMoveOf:custMoveOf,emailKey:emailKey,walkLink:walkLink,walkVidsHtml:walkVidsHtml,walkCalls:walkCalls,walkDueC:walkDueC,walkAdopt:walkAdopt,walkSweepSoon:walkSweepSoon,walkW:walkW,wk:function(){return wk},custSurveyHtml:custSurveyHtml,walkMinsW:walkMinsW,custMoves:custMoves,custPeople:custPeople,custStage:custStage,custDueNow:custDueNow,csTipAmt:csTipAmt,tipsOf:tipsOf,custBookWhy:custBookWhy,custCur:custCur,custCrewForm:custCrewForm,crewWhen:crewWhen,reqOpen:reqOpen,reqRange:reqRange,tipAskJ:tipAskJ,flowTipAsk:flowTipAsk,flowTipAmt:flowTipAmt,csAgainWhy:csAgainWhy,custCatalog:custCatalog,totalOf:totalOf,jobDiff:jobDiff,ccQuotes:ccQuotes,salesStage:salesStage,salesLine:salesLine,salesReport:salesReport,salesMissed:salesMissed,jobName:jobName,webQuoteRead:webQuoteRead,leadNotice:leadNotice,ringPoll:ringPoll,ringShow:ringShow,salesRunsOut:salesRunsOut,commOf:commOf,surveyOf:surveyOf,surveyText:surveyText,quoteUntil:quoteUntil,salesBodyC:salesBodyC,custCardHtml:custCardHtml,custNextHtml:custNextHtml,payrollData:payrollData,paySheets:paySheets,xlsxBook:xlsxBook,csvOf:csvOf,tsvOf:tsvOf,periodOf:periodOf,lastPeriod:lastPeriod,periodStep:periodStep,payCfg:payCfg,splitCents:splitCents,tipShares:tipShares,jobOwnMs:jobOwnMs,hrHas:hrHas,canHR:canHR,hrOnly:hrOnly,payUi:payUi,crc32:crc32,sidesOf:sidesOf,rateCardHtml:rateCardHtml,balOf:balOf,money:money,takePhotos:takePhotos,phonePhotos:phonePhotos,shrink:shrink,phone:phone,claimsOf:claimsOf,claimAdd:claimAdd,claimSet:claimSet,releasedOf:releasedOf,custClaimOk:custClaimOk,claimsCard:claimsCard,custClaimsHtml:custClaimsHtml,csClaimGo:csClaimGo,docToJob2:docToJob,truckDueAlerts:truckDueAlerts,jobDays:jobDays,onDate:onDate,daySpans:daySpans,dayHoursOf:dayHoursOf,splitHours:splitHours,minusPauses:minusPauses,endDay:endDay,resumeDay:resumeDay,jobPaused:jobPaused,dayNow:dayNow,canEndDay:canEndDay,setDays:setDays,laterDayMiss:laterDayMiss,blockOfDay:blockOfDay,jobTypeOf:jobTypeOf,laborKindOf:laborKindOf,crewOnly:crewOnly,priced:priced,addrRoles:addrRoles,routeWords:routeWords,invoiceJob:invoiceJob,invDue:invDue,invState:invState,invSweep:invSweep,invLine:invLine,termsOf:termsOf,packDayFrom:packDayFrom,setStatus:setStatus,phaseNext:phaseNext,custKindHtml:custKindHtml,opt:opt,blankDraft:blankDraft,finishNow:finishNow,ldSync:ldSync,ldRateFor:ldRateFor,addrState:addrState,ldInter:ldInter,roadDays:roadDays,ldNow:ldNow,ldWeigh:ldWeigh,ldWeightBill:ldWeightBill,ldBilledLater:ldBilledLater,ldCustInfo:ldCustInfo,custLdHtml:custLdHtml,ldDayAlerts:ldDayAlerts,flowAmtNow:flowAmtNow,stoIs:stoIs,stoOf:stoOf,stoCfg:stoCfg,stoSweep:stoSweep,stoFrom:stoFrom,stoClose:stoClose,stoReopen:stoReopen,stoBills:stoBills,stoDueSince:stoDueSince,stoLate:stoLate,stoMonthly:stoMonthly,stoCustInfo:stoCustInfo,stoBillDates:stoBillDates,stoNext:stoNext,stoOutJob:stoOutJob,stoNewAcct:stoNewAcct,stoAlerts:stoAlerts,stoUsedBy:stoUsedBy,stoReportCard:stoReportCard,stoSetVaults:stoSetVaults,stoPriceOf:stoPriceOf,stoLock:stoLock,stoUnitLine:stoUnitLine,stoCap:stoCap,stoSuggest:stoSuggest,canRefund:canRefund,refundLeft:refundLeft,siOn:siOn,siAll:siAll,siUnits:siUnits,siTake:siTake,siNextN:siNextN,siCan:siCan,siMove:siMove,stoAsk:stoAsk,stoCrewOn:stoCrewOn,stoCrewUnits:stoCrewUnits,tapOn:tapOn,tapCan:tapCan,tapWhy:tapWhy,stripeWays:stripeWays,flowMethodStripe:flowMethodStripe,stoAutoTick:stoAutoTick,stoCardName:stoCardName,custStoCard:custStoCard,stoTick:stoTick,stripeCards:stripeCards,stoPlanFor:stoPlanFor,stoPlanOf:stoPlanOf,stoHeldBy:stoHeldBy,stoOpenFor:stoOpenFor,stoToIs:stoToIs,stoPlanCust:stoPlanCust,stoSweep:stoSweep,sheetKindLine:sheetKindLine,stoCrewLine:stoCrewLine,stoNewJob:stoNewJob,stoFree:stoFree,custDetailsHtml:custDetailsHtml,newJob:newJob,ldSheetSet:ldSheetSet,paidOf:paidOf,addPayment:addPayment};
 })();
 </script>
 </body>
