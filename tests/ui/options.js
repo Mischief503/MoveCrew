@@ -26,8 +26,8 @@ const dayISO = (n) => { const d = new Date(); d.setDate(d.getDate() + (n || 0));
   /* ---------------- Setup: a list of sections, search, each section on its own page ---------------- */
   await A.go('settings');
   const rows = $$('#setList [data-act="set:open"]').map((b) => b.dataset.sec);
-  ok(rows[0] === 'options' && ['company', 'rates', 'mats', 'catalog', 'fleet', 'employees', 'roles', 'clock', 'forms', 'fields', 'sources', 'bid', 'pay', 'vault', 'comms', 'data'].every((s) => rows.includes(s)), L('Setup lists Options first, then every section: ' + rows.join(', ')));
-  ok(['Your company', 'Pricing', 'People', 'Jobs and paperwork', 'Payments and texts', 'Data'].every((g) => $$('#setList .glabel').some((x) => x.textContent === g)), L('in groups'));
+  ok(rows[0] === 'guide' && rows[1] === 'options' && ['company', 'rates', 'mats', 'catalog', 'fleet', 'employees', 'roles', 'clock', 'forms', 'fields', 'sources', 'bid', 'pay', 'vault', 'comms', 'data'].every((s) => rows.includes(s)), L('Setup lists Set up MoveCrew and Options first, then every section: ' + rows.join(', ')));
+  ok($$('#setList .glabel').map((x) => x.textContent).join('|') === 'Your company|Prices and quotes|Trucks and storage|People|Sales|Jobs and paperwork|Customers and payments|Texts and calls|Your data', L('in groups (Nov 29: organized)'));
   ok(/55 of 60 switches on/.test($('[data-sec="options"]').textContent) && /\$140\/h for 2 movers · 20-mile local radius · 3 h minimum/.test($('[data-sec="rates"]').textContent), L('each row says how it is set: "55 of 60 switches on", the rate card in a line'));
   ok(!$('details.acc.card') && !$('input[data-s="rates.r2"]'), L('no section is open on the list itself'));
   const q = $('#setQ'); q.value = 'deposit'; q.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(5);

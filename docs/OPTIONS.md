@@ -1,16 +1,33 @@
 # Options: what the owner can switch on and off
 
-**Setup › Options** has 56 switches, in nine groups. They apply to everyone in the company and save
+**Setup › Options** has 60 switches, in nine groups. They apply to everyone in the company and save
 as soon as they're flipped. Each switch also sits in the Setup section it belongs to, so the Rate
 card has the pricing switches, Roles has what crew, leads and dispatch can do, and so on. Only the
 owner can change them.
 
 All of them start on, except **Photos before finishing**, **Office approves new quotes from the crew**,
-**Follow-up texts for quotes** and **Sales tax** (it starts on only when a tax % is set). The **Options** row in Setup shows how many are on, and the search box at the top of
+**Follow-up texts for quotes**, **Dispatch can give refunds** and **Sales tax** (it starts on only when a tax % is set). The **Options** row in Setup shows how many are on, and the search box at the top of
 Setup finds a switch by name.
 
 Switching something off hides it from the screens; it doesn't delete anything. Switched back on,
 the old notes, tallies, photos and settings are still there.
+
+## Setup, and the guide for a new company
+
+Setup (in More) opens with **Set up MoveCrew** and **Options**, then the rest in nine groups: **Your company**
+(Company, Membership), **Prices and quotes** (Rate card, Inventory catalog, Materials and job costs, Bid accuracy),
+**Trucks and storage** (Fleet and drivers, Storage), **People** (Employees, App access, Roles, Time clock), **Sales**
+(Lead sources, Get a quote form, Sales texts, Call script, Sales commission), **Jobs and paperwork** (Forms to sign,
+Custom job fields), **Customers and payments** (Customer app, Payments, Saved payment methods), **Texts and calls**
+and **Your data**. More's Work list starts with New quote and ends with Field view.
+
+**Set up MoveCrew** walks a new company's owner through twelve steps, in order: the company and shop address, the
+prices, the trucks, the things you move, the crew and office, signing in, the forms customers sign, card payments,
+Options, the customer app, texts and the company line, and a first quote. Each step has a button for the screen it's
+on. A step ticks itself off when MoveCrew can tell (a shop address; rates, trucks or a crew list of the company's own;
+card payments ready; a review page; a company line; a first real job); the owner marks the others done, and that is
+saved for the whole company. The owner's Today shows how far along it is, with **Continue**, until all twelve are done
+or the owner taps **Don't show it on Today**; More › Company has it too until it's done. Nov 29 (batch 18).
 
 ## Crew and field
 
