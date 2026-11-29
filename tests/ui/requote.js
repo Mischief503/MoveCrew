@@ -22,7 +22,7 @@ function cases(T) {
     const S = JSON.parse(JSON.stringify(D));
     S.shopAddress = chance(0.6) ? '100 Shop Rd, Austin' : ''; S.shopTravel = chance(0.8);
     S.rates = { r2: pick([120, 140, 155]), r3: pick([180, 195, 210.5]), r4: pick([240, 250, 275]) };
-    S.truckFee = pick([0, 45, 60, 72.5]); S.stairFee = pick([25, 30, 17.5]); S.packPerBox = pick([8, 7.5, 9.25]);
+    S.truckFee = pick([0, 45, 60, 72.5]); S.stairFee = pick([25, 30, 17.5]); S.packPerBox = pick([8, 7.5, 9.25]); S.dishMin = pick([30, 30, 20, 45]);
     S.taxPct = pick([0, 0, 8.25, 6]); S.ntePct = pick([15, 10, 20]); S.depositPct = pick([25, 30]); S.minHours = pick([2, 3, 4]); S.mileRate = pick([1.5, 2, 1.75]); S.includedMiles = pick([20, 30, 0]);
     S.opt = {};
     if (chance(0.2)) S.opt.truckFee = false; if (chance(0.15)) S.opt.stairs = false; if (chance(0.2)) S.opt.packing = false; if (chance(0.2)) S.opt.byClock = false;
@@ -36,7 +36,7 @@ function cases(T) {
       items: S.catalog.filter((it) => d.items[it.id] > 0).map((it) => ({ id: it.id, name: it.name, cf: it.cf, qty: d.items[it.id] })), assign: { truckId: pick(['', 't20', 't26']), crew: ['Marcus'] }, tally: {} };
     const S2 = JSON.parse(JSON.stringify(S));
     if (chance(0.7)) S2.rates = { r2: S.rates.r2 + 15, r3: S.rates.r3 + 20, r4: S.rates.r4 + 25 };
-    if (chance(0.5)) S2.truckFee = S.truckFee + 10; if (chance(0.4)) S2.stairFee = S.stairFee + 5; if (chance(0.4)) S2.packPerBox = S.packPerBox + 1;
+    if (chance(0.5)) S2.truckFee = S.truckFee + 10; if (chance(0.4)) S2.stairFee = S.stairFee + 5; if (chance(0.4)) S2.packPerBox = S.packPerBox + 1; if (chance(0.3)) S2.dishMin = S.dishMin + 15;
     if (chance(0.3)) S2.taxPct = S.taxPct ? 0 : 7; if (chance(0.3)) S2.ntePct = S.ntePct + 5; if (chance(0.3)) S2.minHours = S.minHours + 1; if (chance(0.2)) S2.prod = 50;
     if (chance(0.3)) S2.opt.byClock = S.opt.byClock === false; if (chance(0.25)) S2.opt.truckFee = S.opt.truckFee === false;
     if (chance(0.25)) S2.opt.stairs = S.opt.stairs === false; if (chance(0.25)) S2.opt.packing = S.opt.packing === false;
@@ -46,6 +46,17 @@ function cases(T) {
     for (let i = int(1, 6); i > 0; i--) { const it = pick(S2.catalog), v = (items[it.id] || 0) + (chance(0.65) ? int(1, it.cat === 'Boxes' ? 10 : 2) : -int(1, 3)); if (v > 0) items[it.id] = v; else delete items[it.id]; }
     if (!Object.keys(items).length) items.sofa3 = 1;
     out.push({ name: 'case ' + n + ' (' + q0.kind + (q0.flat ? ', flat' : '') + ')', settings: S2, job, dr: { items: T.rqItemsArr(items), flights: chance(0.3) ? int(0, 5) : (Number(d.flights) || 0), pack: chance(0.2) ? !d.pack : !!d.pack } });
+  }
+  // dish packs the crew packs (batch 17), quoted at 20 minutes each; the company made it 45 since, and the new quote on
+  // site keeps the 20 the job was quoted at, for the three more dish packs found
+  {
+    const S = JSON.parse(JSON.stringify(D)); S.dishMin = 20; S.opt = {}; S.shopAddress = '';
+    const d = { name: 'Dish packs', items: { sofa3: 1, bedq: 1, dresser: 1, boxm: 12, dishpack: 6 }, miles: '12', milesOut: '', milesBack: '', flights: '', pack: true, discount: '', crew: '', truckId: '', hoursOverride: '', moveKind: 'local', custom: {} };
+    const q0 = T.calc(d, S);
+    const job = { id: 'casedish', status: 'booked', createdAt: 1, d: Object.assign({}, d, { items: T.rqItemsArr(d.items) }), quote: q0,
+      items: S.catalog.filter((it) => d.items[it.id] > 0).map((it) => ({ id: it.id, name: it.name, cf: it.cf, qty: d.items[it.id] })), assign: { truckId: 't20', crew: ['Marcus'] }, tally: {} };
+    const S2 = JSON.parse(JSON.stringify(S)); S2.dishMin = 45;
+    out.push({ name: 'dish packs, quoted at 20 minutes (local)', settings: S2, job, dr: { items: T.rqItemsArr({ sofa3: 1, bedq: 1, dresser: 1, boxm: 12, dishpack: 9 }), flights: 0, pack: true } });
   }
   return out;
 }
@@ -57,7 +68,7 @@ function expectOf(T, f) {
   const b = T.rqBuild(T.docToJob(f.job), dr), items = T.rqItemsArr(b.d.items);
   return { d: { items, flights: b.d.flights, pack: b.d.pack, hoursOverride: b.d.hoursOverride }, q: b.q, items: b.items, key: T.rqKey({ d: { items, flights: b.d.flights, pack: b.d.pack }, quote: b.q }) };
 }
-const PRICE_KEYS = ['rates', 'minHours', 'prod', 'mph', 'shopAddress', 'shopTravel', 'truckFee', 'includedMiles', 'mileRate', 'stairFee', 'packPerBox', 'taxPct', 'depositPct', 'ntePct', 'opt', 'trucks', 'catalog'];
+const PRICE_KEYS = ['rates', 'minHours', 'prod', 'mph', 'shopAddress', 'shopTravel', 'truckFee', 'includedMiles', 'mileRate', 'stairFee', 'packPerBox', 'dishMin', 'taxPct', 'depositPct', 'ntePct', 'opt', 'trucks', 'catalog'];
 
 (async () => {
   const A = await load(file, {});
@@ -79,8 +90,9 @@ const PRICE_KEYS = ['rates', 'minHours', 'prod', 'mph', 'shopAddress', 'shopTrav
   ok(canon(fx.defaults) === canon(defs), L('the app’s default rate card is the one written down for the server'));
   const bad = fx.cases.filter((f) => canon(expectOf(T, f)) !== canon(f.expect));
   ok(fx.cases.length >= 40 && !bad.length, L(fx.cases.length + ' written-down cases priced the same by the app' + (bad.length ? ' (differ: ' + bad.slice(0, 4).map((f) => f.name).join(', ') + ')' : '')));
-  ok(fx.cases.some((f) => f.expect.q.kind === 'mileage') && fx.cases.some((f) => f.expect.q.kind === 'local') && fx.cases.some((f) => f.expect.q.flat) && fx.cases.some((f) => f.expect.q.nTrucks > 1) && fx.cases.some((f) => num(f.job.d.hoursOverride) > 0) && fx.cases.some((f) => f.expect.q.lines.some((l) => /^Tax/.test(l.label))) && fx.cases.some((f) => f.expect.q.lines.some((l) => /^Packing/.test(l.label))) && fx.cases.some((f) => f.expect.q.lines.some((l) => /^Stairs/.test(l.label))),
-    L('the cases cover local and mileage moves, flat prices, two trucks, hours set by hand, tax, packing and stairs'));
+  ok(fx.cases.some((f) => f.expect.q.kind === 'mileage') && fx.cases.some((f) => f.expect.q.kind === 'local') && fx.cases.some((f) => f.expect.q.flat) && fx.cases.some((f) => f.expect.q.nTrucks > 1) && fx.cases.some((f) => num(f.job.d.hoursOverride) > 0) && fx.cases.some((f) => f.expect.q.lines.some((l) => /^Tax/.test(l.label))) && fx.cases.some((f) => f.expect.q.lines.some((l) => /^Packing/.test(l.label))) && fx.cases.some((f) => f.expect.q.lines.some((l) => /^Stairs/.test(l.label)))
+    && fx.cases.some((f) => f.expect.q.dishes > 0) && fx.cases.some((f) => f.expect.q.dishes > 0 && f.settings.dishMin != null && f.expect.q.dishMin !== f.settings.dishMin),
+    L('the cases cover local and mileage moves, flat prices, two trucks, hours set by hand, tax, packing, stairs, and dish packs the crew packs (at the minutes the job was quoted at)'));
   st().settings = keepS;
   function num(v) { const n = parseFloat(v); return isFinite(n) ? n : 0; }
 

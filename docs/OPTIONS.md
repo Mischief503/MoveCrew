@@ -62,9 +62,9 @@ Pay periods, overtime and how tips are split are in Payroll, under HR, not here:
 | Sales tax (%) | No tax line. Starts off with no tax % set. |
 | Truck and fuel fee ($ per truck) | No truck fee on quotes. |
 | Stair fee ($ per flight) | No stair charge, and the quote form drops the stairs box. |
-| Packing ($ per box) | No packing on quotes, and the quote form drops the packing box. |
+| Packing ($ per box; minutes to pack a dish pack) | No packing on quotes, and the quote form drops the packing box. Dish packs add no packing time (see [PRICING.md](PRICING.md#dish-packs)). |
 | Labor-only jobs | No **Labor only** on new quotes. Labor jobs already made stay labor jobs. See [JOBTYPES.md](JOBTYPES.md). |
-| Packing days (boxes an hour per packer; $ per box) | No **Packing** on new quotes and no **Add a packing day** on a move. See [JOBTYPES.md](JOBTYPES.md#a-packing-day). |
+| Packing days (boxes an hour per packer; minutes to pack a dish pack; $ per box) | No **Packing** on new quotes and no **Add a packing day** on a move. See [JOBTYPES.md](JOBTYPES.md#a-packing-day). |
 | Moves over more than one day (truck held overnight, $ per truck each night) | No **Days** on new quotes or the job sheet. Jobs already over more than one day keep their days. See [MULTIDAY.md](MULTIDAY.md). |
 | Long-distance moves | No **Long distance** move type on new quotes, no Long distance part in the Rate card, and no USDOT and MC numbers under Company. Long-distance jobs already made keep it. See [LONGDIST.md](LONGDIST.md). |
 

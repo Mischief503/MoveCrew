@@ -33,6 +33,21 @@ The truck fee, stairs, packing, specialty items, discount and tax are the same f
 Dispatch board a mileage move still takes its hours plus the drive, so double-booking checks stay
 right.
 
+### Dish packs
+
+A **dish pack** is on the box list with the other boxes (5.2 cu ft, from Nov 29; Richie: "they should have a special
+pack time cause they usually take alit longer . This time should be set by company so that when adding a dish pack it
+accurately added time and another person"). When the crew packs (the quote's **Packing service for boxes**), each
+dish pack adds the minutes the company sets to pack one (**Setup › Options › Packing: Minutes to pack a dish pack**,
+30 to start) to the hours, shared over the crew, and that packing counts toward the crew size: the movers come from the
+cubic feet plus the packing time at the company's cu ft an hour for each mover (2 under 350, 3 under 1,000, else 4).
+So 8 dish packs (4 hours of packing) take a 212 cu ft move from 2 movers and 3 hours to 3 movers and 4 hours. The
+price line under the quote says so: "Packing 8 dish packs takes about 4 h (30 min each), counted in the hours." The
+other boxes keep the per-box packing price, with no time of their own; a dish pack is counted in that price too.
+Without Packing service (the customer packs), a dish pack is just its room in the truck. A new quote on site uses the
+minutes the job was quoted at. A company with its own dish pack item ("Dish barrel") has it packed the same way, and a
+company whose list had no dish pack gets one, once (one it takes off stays off).
+
 The truck and fuel fee, stairs, packing, the deposit and sales tax each have a switch in **Setup ›
 Options › Quotes and pricing** (also in the Rate card). Switched off, they leave the quote; stairs
 and packing leave the quote form too. Sales tax also needs a tax %. All of them are listed in

@@ -3429,7 +3429,7 @@ async function handleStripe(req: Request, kind: HookKind = "platform"): Promise<
    only the office can write. tests/function/requote.ts checks this agrees with the app, case by case. */
 // the app's defaults for what a price is worked out from (defaultSettings in the app)
 export const PRICE_DEFAULTS: J = {
-  rates: { r2: 140, r3: 195, r4: 250 }, minHours: 3, prod: 45, mph: 30, shopAddress: "", shopTravel: true, truckFee: 45, includedMiles: 20, mileRate: 1.5, stairFee: 25, packPerBox: 8, taxPct: 0, depositPct: 25, ntePct: 15, opt: {},
+  rates: { r2: 140, r3: 195, r4: 250 }, minHours: 3, prod: 45, mph: 30, shopAddress: "", shopTravel: true, truckFee: 45, includedMiles: 20, mileRate: 1.5, stairFee: 25, packPerBox: 8, dishMin: 30, taxPct: 0, depositPct: 25, ntePct: 15, opt: {},
   trucks: [{ id: "t26", name: "Box 1 (26 ft)", cf: 1700 }, { id: "t20", name: "Box 2 (20 ft)", cf: 1000 }, { id: "t16", name: "Van (16 ft)", cf: 800 }],
   catalog: [
     { id: "sofa3", name: "Sofa (3-seat)", cf: 55, cat: "Living room" },
@@ -3460,6 +3460,7 @@ export const PRICE_DEFAULTS: J = {
     { id: "boxm", name: "Medium box", cf: 3, cat: "Boxes" },
     { id: "boxl", name: "Large box", cf: 4.5, cat: "Boxes" },
     { id: "boxw", name: "Wardrobe box", cf: 10, cat: "Boxes" },
+    { id: "dishpack", name: "Dish pack", cf: 5.2, cat: "Boxes" },
     { id: "piano", name: "Upright piano", cf: 60, cat: "Specialty", fee: 150 },
     { id: "treadmill", name: "Treadmill", cf: 40, cat: "Specialty", fee: 50 },
     { id: "safe", name: "Gun or fire safe", cf: 20, cat: "Specialty", fee: 100 },
@@ -3509,6 +3510,11 @@ function jobD(job: J): J {
   d.items = m;
   return d;
 }
+// the dish pack (batch 17, the app's isDish, dishMinOf, crewFor): packed in the minutes the company sets, which are in
+// a move's hours when the crew packs (Packing service) and count toward its movers
+const isDish = (it: J) => !!it && it.cat === "Boxes" && (it.id === "dishpack" || /dish\s*(pack|barrel)/i.test(String(it.name || "")));
+const dishMinOf = (S: J) => (S.dishMin == null || S.dishMin === "" ? 30 : Math.max(0, numP(S.dishMin)));
+const crewFor = (cf: number) => (cf < 350 ? 2 : cf < 1000 ? 3 : 4);
 // the app's calc(), for a quote whose move type is set (d.moveKind)
 export function priceCalc(d: J, S: J): J {
   let cf = 0, count = 0, boxes = 0, fees = 0;
@@ -3516,8 +3522,11 @@ export function priceCalc(d: J, S: J): J {
   const shopTravel = !!S.shopAddress && S.shopTravel !== false;
   const moveMi = numP(d.miles), legMi = shopTravel ? numP(d.milesOut) + numP(d.milesBack) : 0, miles = moveMi + legMi, flights = numP(d.flights);
   const kind = d.moveKind === "mileage" ? "mileage" : "local", mileage = kind === "mileage";
-  const crew = parseInt(d.crew, 10) || (cf < 350 ? 2 : cf < 1000 ? 3 : 4);
-  const raw = cf ? cf / (crew * S.prod) + (mileage ? 0 : miles / S.mph) : 0;
+  let dishes = 0;
+  if (d.pack && optOn(S, "packing")) S.catalog.forEach((it: J) => { if (isDish(it)) dishes += numP(d.items[it.id]); });
+  const packH = dishes * dishMinOf(S) / 60;
+  const crew = parseInt(d.crew, 10) || crewFor(cf + packH * S.prod);
+  const raw = cf ? cf / (crew * S.prod) + packH / crew + (mileage ? 0 : miles / S.mph) : 0;
   let hours = cf ? Math.max(S.minHours, Math.ceil(raw * 2) / 2) : 0;
   if (numP(d.hoursOverride) > 0) hours = numP(d.hoursOverride);
   const trucks = S.trucks.slice().sort((a: J, b: J) => a.cf - b.cf);
@@ -3540,13 +3549,15 @@ export function priceCalc(d: J, S: J): J {
   const taxPct = optOn(S, "tax") ? numP(S.taxPct) : 0, tax = Math.round(subtotal * taxPct / 100);
   if (tax > 0) lines.push({ label: "Tax (" + taxPct + "%)", amt: tax, k: "tax" });
   const total = Math.max(0, subtotal + tax);
-  return {
+  const out: J = {
     cf, count, lbs: cf * 7, crew, hours, truckId: truck.id, truckName: truck.name, truckCf: truck.cf, nTrucks, pct, lines, total,
     nte: Math.ceil(total * (1 + S.ntePct / 100) / 5) * 5, deposit: optOn(S, "deposit") ? Math.ceil(total * S.depositPct / 100) : 0,
     kind, rate, miles: mileage ? billMi : 0, mileRate, fixed, taxPct, minHours: numP(S.minHours), flat: !optOn(S, "byClock"),
     shopTravel, backH: shopTravel && S.mph > 0 ? Math.round(numP(d.milesBack) / S.mph * 100) / 100 : 0, capNte: S.nteCap !== false,
     driveH: mileage && S.mph > 0 ? Math.round(miles / S.mph * 100) / 100 : 0,
   };
+  if (dishes && cf) { out.dishes = dishes; out.dishMin = dishMinOf(S); }
+  return out;
 }
 // the app's rqSettings(): the rate card the job was quoted at (the quote's own rates and fees)
 function rqSettings(job: J, jd: J, S: J): J {
@@ -3557,6 +3568,7 @@ function rqSettings(job: J, jd: J, S: J): J {
   if (q0.mileRate != null) S2.mileRate = numP(q0.mileRate);
   if (q0.taxPct != null) { S2.taxPct = numP(q0.taxPct); o.tax = numP(q0.taxPct) > 0; }
   if (q0.minHours != null) S2.minHours = numP(q0.minHours);
+  if (q0.dishMin != null) S2.dishMin = numP(q0.dishMin);
   if (typeof q0.flat === "boolean") o.byClock = !q0.flat;
   if (typeof q0.capNte === "boolean") S2.nteCap = q0.capNte;
   if (typeof q0.shopTravel === "boolean") S2.shopTravel = q0.shopTravel;

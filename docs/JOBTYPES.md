@@ -29,15 +29,17 @@ Any of them can be **billed on an invoice** with terms instead of paid on the da
 |---|---|---|
 | Labor, loading and unloading | 2 under 350 cu ft, 3 under 1,000, else 4 | cu ft ÷ (movers × crew speed) |
 | Labor, load only or unload only | the same | half of that |
-| Packing | 2 | boxes ÷ (packers × boxes an hour per packer) |
+| Packing | 2, or 3 when two would need more than 8 hours each (4 past three) | (boxes ÷ boxes an hour per packer + dish packs × minutes a dish pack ÷ 60) ÷ packers |
 
 The hours are rounded up to the half hour and never under the Rate card's minimum (2 hours when it has none). Set the
 hours or the crew by hand under *Adjust* as usual. The lines are the crew by the hour (*3 movers, 3.5 hr at $195/hr*),
 then stairs (labor), specialty items (labor), *Boxes and materials* (packing, at the price a box), a discount and tax.
 No truck fee, no mileage. The deposit and the estimated top price work as on a move.
 
-**Packing days** has two numbers under its switch: boxes packed an hour per packer (8 to start) and the price a box
-for boxes and materials on a packing day ($3 to start). The quote's own *Packing service for boxes* on a move is the
+**Packing days** has three numbers under its switch: boxes packed an hour per packer (8 to start), minutes to pack a
+dish pack (30 to start, the same number as under Packing; from Nov 29) and the price a box for boxes and materials on
+a packing day ($3 to start). So 60 boxes and 12 dish packs are 13.5 packer-hours, 7 hours for 2 packers; 20 dish packs
+would be more than two could pack in a day, so it's 3 packers. The quote's own *Packing service for boxes* on a move is the
 older per-box charge on moving day; it's still there for moves.
 
 A labor or packing job has a price as soon as it has a name: the minimum until items or boxes go in. A move still
