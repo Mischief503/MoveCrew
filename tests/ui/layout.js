@@ -56,6 +56,15 @@ const fillDraft = (p, step) => p.evaluate(() => { Object.assign(window.__tally.s
 
 // storage inventory (batch 13e, Nov 26): pictures drawn in the page, a few named, a long name, one with no picture and
 // one taken out: on a storage account (Lena Wu, Unit #3 and Unit #4), or on a move into storage today (the crew's card)
+// the overnight per diem (batch 19): a three-day move the crew stays out on, today, the motel booked: a long name and its address
+const pdSeed = (p) => p.evaluate(() => {
+  const T = window.__tally, S = T.state().settings, iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), day = (n) => iso(new Date(Date.now() + n * 864e5));
+  S.opt.perDiem = true; S.perDiem = 75; S.perDiemTo = 'company';
+  const m = T.newJob(Object.assign(T.blankDraft(), { name: 'Hanley Ranch, the Whitfield-Okonkwo family', phone: '5125550147', moveDate: day(0), time: '07:00', from: '418 Oak St, Austin, TX', to: '1907 Lakeshore Dr, Round Rock, TX', miles: '22', stayOut: true,
+    days: [{ date: day(1), time: '07:00' }, { date: day(2), time: '07:00' }], items: { sofa3: 1, bedq: 2, dresser: 2, boxm: 30 } }), S, 'booked');
+  m.assign.crew = ['Marcus', 'Dee']; m.motel = { booked: true, by: 'Owner', at: Date.now(), note: 'Hampton Inn & Suites · confirmation 4412-88172-TX', addr: '2700 S Interstate 35, Round Rock, TX 78681' };
+  T.state().jobs.push(m); T.save(); T.render();
+});
 const invSeed = (p, crew) => p.evaluate((cr) => {
   const T = window.__tally, iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const pic = (bg, fg) => { const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 160, 160); g.fillStyle = fg; g.fillRect(30, 50, 100, 70); return c.toDataURL('image/jpeg', 0.7); };
@@ -99,6 +108,11 @@ const SCREENS = {
   'owner Setup › Options': async (p) => { await more(p, 'settings', 'options'); },
   // the Set up MoveCrew guide (batch 18): a company part way through, the next step lit
   'owner Setup › Set up MoveCrew': async (p) => { await p.evaluate(() => { const S = window.__tally.state().settings; S.shopAddress = '1200 Industrial Blvd, Austin, TX 78744'; S.guide = { done: { catalog: 1 } }; window.__tally.save(); }); await more(p, 'settings', 'guide'); },
+  // the overnight per diem (batch 19): Options with it on (the amount and who gets it), the job sheet with the motel
+  // booked, and the crew lead's card
+  'owner Setup › Options, the per diem on': async (p) => { await p.evaluate(() => { const S = window.__tally.state().settings; S.opt.perDiem = true; S.perDiem = 75; window.__tally.save(); }); await more(p, 'settings', 'options'); },
+  'owner job sheet, the overnight per diem': async (p) => { await pdSeed(p); await openJob(p, 'Hanley Ranch, the Whitfield-Okonkwo family'); },
+  'crew lead Jobs, the overnight per diem': async (p) => { await pdSeed(p); await pv(p, 'lead', 'Marcus'); },
   'owner new quote, step 1': async (p) => { await tap(p, '#fab', 200); },
   'owner new quote, price': async (p) => { await tap(p, '#fab', 200); await fillDraft(p, 3); },
   // a move into storage (batch 13d): the units for its cubic feet under the price
@@ -151,10 +165,10 @@ const SCREENS = {
   'crew Chat': async (p) => { await pv(p, 'crew', 'Dee'); await tabTo(p, 'chat'); },
 };
 // the smallest phones (320 wide), a tablet held upright, and a phone turned sideways
-const SMALL = ['owner Storage', 'owner Setup › Set up MoveCrew', 'crew lead Finish, storage units', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'call center Companies', 'call center Schedule', 'call center Quotes', 'crew lead bill, crew changes', 'owner Today', 'owner Jobs', 'owner Reports', 'owner Setup › Inventory catalog', 'owner new quote, price', 'owner job sheet, booked', 'owner job sheet, finished', 'crew lead Jobs, all clocked in', 'crew lead Jobs, job running', 'crew Jobs', 'crew lead new quote, rooms', 'crew lead new quote, check it', 'crew lead new quote, signature', 'owner job sheet, new quote to approve', 'crew lead movers panel', 'owner job sheet, crew changes'];
+const SMALL = ['owner Setup › Options, the per diem on', 'owner job sheet, the overnight per diem', 'crew lead Jobs, the overnight per diem', 'owner Storage', 'owner Setup › Set up MoveCrew', 'crew lead Finish, storage units', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'call center Companies', 'call center Schedule', 'call center Quotes', 'crew lead bill, crew changes', 'owner Today', 'owner Jobs', 'owner Reports', 'owner Setup › Inventory catalog', 'owner new quote, price', 'owner job sheet, booked', 'owner job sheet, finished', 'crew lead Jobs, all clocked in', 'crew lead Jobs, job running', 'crew Jobs', 'crew lead new quote, rooms', 'crew lead new quote, check it', 'crew lead new quote, signature', 'owner job sheet, new quote to approve', 'crew lead movers panel', 'owner job sheet, crew changes'];
 const TABLET = ['owner Today', 'owner Reports', 'owner job sheet, booked', 'crew lead Jobs, job running'];
 const SIDEWAYS = ['call center Companies', 'call center Schedule', 'owner Today', 'owner job sheet, booked', 'owner new quote, price', 'crew lead Jobs, all clocked in', 'crew Jobs', 'crew lead new quote, rooms'];
-const NARROW = ['owner Storage', 'owner Setup › Set up MoveCrew', 'crew lead Finish, storage units', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'owner Today', 'owner Jobs', 'owner Setup › Fleet', 'owner Setup › Custom job fields', 'owner Setup › Inventory catalog', 'owner Setup › Rate card', 'owner new quote, price', 'owner job sheet, booked', 'crew lead Jobs, all clocked in', 'crew Jobs'];
+const NARROW = ['owner Setup › Options, the per diem on', 'owner job sheet, the overnight per diem', 'crew lead Jobs, the overnight per diem', 'owner Storage', 'owner Setup › Set up MoveCrew', 'crew lead Finish, storage units', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'owner Today', 'owner Jobs', 'owner Setup › Fleet', 'owner Setup › Custom job fields', 'owner Setup › Inventory catalog', 'owner Setup › Rate card', 'owner new quote, price', 'owner job sheet, booked', 'crew lead Jobs, all clocked in', 'crew Jobs'];
 
 /* ---------- the checks, in the page (shared with layout-hosted.js) ---------- */
 const { CHECK } = require('./layoutcheck');
@@ -206,7 +220,7 @@ const { CHECK } = require('./layoutcheck');
   if (!AXE) ok(false, 'axe-core is installed for the contrast check (npm install in tests/ui)');
   else {
     const looks = [['movingday', 'light'], ['movingday', 'dark'], ['contrast', 'light'], ['hivis', 'dark'], ['cardboard', 'light'], ['terminal', 'dark']];
-    const shots = ['owner Storage', 'owner Setup › Set up MoveCrew', 'crew lead Finish, storage units', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'owner Today', 'owner job sheet, finished', 'owner new quote, price', 'owner Setup › Options', 'crew lead Jobs, job running', 'crew Jobs', 'crew lead History, a job opened', 'crew lead new quote, rooms', 'crew lead new quote, check it', 'owner job sheet, new quote to approve', 'crew lead movers panel', 'owner job sheet, crew changes'];
+    const shots = ['owner Setup › Options, the per diem on', 'owner job sheet, the overnight per diem', 'owner Storage', 'owner Setup › Set up MoveCrew', 'crew lead Finish, storage units', 'owner storage inventory, a unit', 'owner storage inventory, an item', 'crew lead Jobs, storage inventory', 'owner new quote, into storage', 'owner Today', 'owner job sheet, finished', 'owner new quote, price', 'owner Setup › Options', 'crew lead Jobs, job running', 'crew Jobs', 'crew lead History, a job opened', 'crew lead new quote, rooms', 'crew lead new quote, check it', 'owner job sheet, new quote to approve', 'crew lead movers panel', 'owner job sheet, crew changes'];
     for (const [t, m] of looks) {
       const found = [];
       for (const n of shots) {

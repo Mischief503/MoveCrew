@@ -84,6 +84,9 @@ it's kept, marked, not deleted. **Add a missed shift** puts in one someone forgo
   - **Clock punches:** every clock-in and clock-out, breaks, and notes (fixed, added, still clocked in, late)
   - **Tips:** each tip and each person's share
   - **Commission**, when there is some (Setup › Sales commission): the moves paid in full in the period
+  - **Per diem**, when there is some (from Nov 30: Options › Overnight per diem, on the crew's paychecks): each night
+    away on a move in the period, each mover on it, and the amount; the summary has a **Per diem** column, apart from
+    the hours. A move whose motel the company books has none. See [PRICING.md](PRICING.md#the-overnight-per-diem)
 - **The CSV** is the summary alone, one row a person, for a payroll company that imports a file.
 
 On a phone the buttons say **Send**: the phone's share sheet opens (email, Drive, a text). The Android app does the same

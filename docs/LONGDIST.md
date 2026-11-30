@@ -39,6 +39,16 @@ state's rules. MoveCrew isn't legal advice: a mover should check its own tariff 
   Setup › Company.
 - The call center can't quote one: its copy of the rate card has none of this.
 
+### The overnight per diem
+
+With **Options › Overnight per diem** on (from Nov 30) and the crew going with the truck, the quote has the per diem for
+each mover for each night away: the days on the road from the loading day to the delivery day, then the drive back at
+the Rate card's miles a day. Until the delivery day is set, it counts to the delivery window's first day (the crew drives
+straight there); set the day on the quote and it counts to that. The line under the price says how: "The crew is away
+4 nights, on the road to the delivery (the window's first day, until you set the day) and back: …". The crew not going
+with the truck: no per diem. A binding or non-binding estimate keeps it as quoted. See
+[PRICING.md](PRICING.md#the-overnight-per-diem).
+
 ## The delivery
 
 - **The window:** it starts after the days on the road (the miles at the Rate card's **Miles a day on the road**,

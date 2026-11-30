@@ -15,6 +15,11 @@ The price is the same as a one-day move: the hours are the hours. Options › Mo
 fee, **Truck held overnight, per truck each night**, $0 to start; set it and the quote adds "Truck held overnight:
 1 night" at that price for each truck.
 
+With **Options › Overnight per diem** on (from Nov 30), **The crew stays out overnight** under the days adds the per
+diem for each mover for the night after each day but the last: "Overnight per diem: 3 movers for 2 nights at $75 each a
+night". Without it the crew goes home each night. Where the money goes (the company, which books the motel, or the
+crew's paychecks) and the motel the office books are in [PRICING.md](PRICING.md#the-overnight-per-diem).
+
 The day under the price shows day 1 to put in a slot, as before, then a timeline for each later day with whether it
 fits. **Book job** checks every day, and says which day doesn't fit ("Day 2 (Wed, Dec 2): Every slot big enough has a
 move then …"), with **Book anyway** for the office.

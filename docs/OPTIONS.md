@@ -1,12 +1,12 @@
 # Options: what the owner can switch on and off
 
-**Setup › Options** has 60 switches, in nine groups. They apply to everyone in the company and save
+**Setup › Options** has 61 switches, in nine groups. They apply to everyone in the company and save
 as soon as they're flipped. Each switch also sits in the Setup section it belongs to, so the Rate
 card has the pricing switches, Roles has what crew, leads and dispatch can do, and so on. Only the
 owner can change them.
 
 All of them start on, except **Photos before finishing**, **Office approves new quotes from the crew**,
-**Follow-up texts for quotes**, **Dispatch can give refunds** and **Sales tax** (it starts on only when a tax % is set). The **Options** row in Setup shows how many are on, and the search box at the top of
+**Follow-up texts for quotes**, **Dispatch can give refunds**, **Overnight per diem** and **Sales tax** (it starts on only when a tax % is set). The **Options** row in Setup shows how many are on, and the search box at the top of
 Setup finds a switch by name.
 
 Switching something off hides it from the screens; it doesn't delete anything. Switched back on,
@@ -83,6 +83,7 @@ Pay periods, overtime and how tips are split are in Payroll, under HR, not here:
 | Labor-only jobs | No **Labor only** on new quotes. Labor jobs already made stay labor jobs. See [JOBTYPES.md](JOBTYPES.md). |
 | Packing days (boxes an hour per packer; minutes to pack a dish pack; $ per box) | No **Packing** on new quotes and no **Add a packing day** on a move. See [JOBTYPES.md](JOBTYPES.md#a-packing-day). |
 | Moves over more than one day (truck held overnight, $ per truck each night) | No **Days** on new quotes or the job sheet. Jobs already over more than one day keep their days. See [MULTIDAY.md](MULTIDAY.md). |
+| Overnight per diem ($ each mover each night; who gets it: the company, which books the motel, or the crew's paychecks) | No per diem on new quotes, and no **The crew stays out overnight**. Starts off. Quotes already made keep theirs, and their motel or paychecks. See [PRICING.md](PRICING.md#the-overnight-per-diem). |
 | Long-distance moves | No **Long distance** move type on new quotes, no Long distance part in the Rate card, and no USDOT and MC numbers under Company. Long-distance jobs already made keep it. See [LONGDIST.md](LONGDIST.md). |
 
 The number under a switch (radius, %, $) shows only while the switch is on. See

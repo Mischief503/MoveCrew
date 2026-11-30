@@ -48,6 +48,41 @@ Without Packing service (the customer packs), a dish pack is just its room in th
 minutes the job was quoted at. A company with its own dish pack item ("Dish barrel") has it packed the same way, and a
 company whose list had no dish pack gets one, once (one it takes off stays off).
 
+### The overnight per diem
+
+From Nov 30 (Richie: "We need to add overnight per dm.. per a mover and tge company should have options with how this
+is used . Goes to company and they buy the motel or the employees get it straight to check and they pay for their motel
+themselfs"). **Setup › Options › Quotes and pricing › Overnight per diem** (off to start) is an amount for each mover
+for each night away, and it's on the customer's quote and bill: "Overnight per diem: 3 movers for 2 nights at $75 each a
+night", $450. The company picks who gets it (**Who gets it**):
+
+- **Company books the motel**: the money is the company's, and the office books the crew's motel. The job sheet has
+  **Motel booked**, the **Motel's name and confirmation** and the **Motel's address** (each in the activity), with **Open it
+  in maps** to check the address. The crew's card says "Overnight: 2 nights away. The office booked your motel: Hampton
+  Inn · conf 88172" (or "The office books your motel." until then), with the address under it: tapping it opens
+  directions in the phone's own maps app (Richie, Nov 30: "it should be clickable to open in the devices map app"),
+  Apple Maps on an iPhone or iPad and Google Maps elsewhere, as the pickup and delivery addresses on the card do. Today
+  says "Book the crew's motel: …" for a booked move in the next two weeks until it's booked.
+- **On the crew's paychecks**: each mover on the move gets it for each night in Payroll, in a **Per diem** column and a
+  **Per diem** sheet of the nights (see [PAYROLL.md](PAYROLL.md#the-files)), and books their own motel; their card says
+  "Per diem $75 a night on your paycheck; book your own motel."
+
+The nights away:
+
+- **A long-distance move the crew goes with**: the days on the road from the loading day to the delivery day, then the
+  drive back. Until the office sets the delivery day, MoveCrew counts to the delivery window's first day (the crew
+  drives straight there): a 920-mile move at 500 miles a day is 2 days there and 2 back, 4 nights. The crew not going
+  with the truck: none. See [LONGDIST.md](LONGDIST.md).
+- **A move over more than one day** when the office ticks **The crew stays out overnight** under the quote's Days: the
+  night after each day but the last. Without it the crew goes home each night and there's none. See
+  [MULTIDAY.md](MULTIDAY.md).
+- Never on a labor-only job or a packing day.
+
+The quote's crew options (2, 3, 4 movers) each count their own movers. The quote keeps the amount, the nights and who
+gets it as it was made, so changing Options later doesn't change a quote already made. A bill by the clock counts the
+movers on the job at the first night, as its hours do: 3 people put on a move quoted for 2 are billed the per diem for
+3 ("Quoted for 2 movers: the movers on the job"). A flat price and a long-distance estimate keep it as quoted.
+
 The truck and fuel fee, stairs, packing, the deposit and sales tax each have a switch in **Setup ›
 Options › Quotes and pricing** (also in the Rate card). Switched off, they leave the quote; stairs
 and packing leave the quote form too. Sales tax also needs a tax %. All of them are listed in
