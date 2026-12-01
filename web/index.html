@@ -656,6 +656,9 @@ body.previewing main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .co-row .tx .hint{margin:4px 0 0}.co-lines{margin-top:6px;font-size:13.5px}
 .co-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.co-acts .btn{flex:1 1 160px}
 fieldset.lockfs{border:0;padding:0;margin:0;min-width:0}
+.valbox{margin:12px 0 4px;padding:10px 12px;border:var(--bw) solid var(--line);border-radius:var(--r)}
+.valbox h3{font-size:15px;margin:0 0 4px}.valbox label.check{align-items:flex-start;gap:8px}
+.sigval{margin:8px 0 0;font-size:14px;line-height:1.4}
 .sigbill{margin:12px 0;padding:10px 12px;border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--card)}
 .sigbill h3{font-size:16px;margin:0 0 4px}.sigbill .hint{margin:6px 0 0}
 .alert .tx b{display:block;font-size:14.5px;font-weight:var(--w-mid)}
@@ -2136,7 +2139,7 @@ var CATS=['Living room','Bedroom','Dining','Kitchen & laundry','Office','Boxes',
 function defaultSettings(){return {
   company:'Your Moving Co.',
   rates:{r2:140,r3:195,r4:250},
-  minHours:3,prod:45,mph:30,shopAddress:'',shopTravel:true,lateMins:30,activities:['Job day','Warehouse','Dump run','Truck and shop upkeep','Other'],truckFee:45,includedMiles:20,mileRate:1.5,stairFee:25,packPerBox:8,packRate:8,boxPrice:3,dishMin:30,nightFee:0,perDiem:0,perDiemTo:'company',sto:{units:stoUnitsDef(),rate:150,fee:0,addr:''},ldMiles:0,ldRates:[{to:500,r:55},{to:1000,r:70},{to:1500,r:82},{to:2000,r:92},{to:2500,r:100},{to:0,r:108}],ldMinLbs:2000,ldFuelPct:0,ldSpread:5,ldMiDay:500,ldEst:'nb',usdot:'',mcNo:'',taxPct:0,depositPct:25,ntePct:15,quoteDays:30,commPct:0,crewCost:24,
+  minHours:3,prod:45,mph:30,shopAddress:'',shopTravel:true,lateMins:30,activities:['Job day','Warehouse','Dump run','Truck and shop upkeep','Other'],truckFee:45,includedMiles:20,mileRate:1.5,stairFee:25,packPerBox:8,packRate:8,boxPrice:3,dishMin:30,nightFee:0,perDiem:0,perDiemTo:'company',valRate:10,valMinLb:6,valDed:0,sto:{units:stoUnitsDef(),rate:150,fee:0,addr:''},ldMiles:0,ldRates:[{to:500,r:55},{to:1000,r:70},{to:1500,r:82},{to:2000,r:92},{to:2500,r:100},{to:0,r:108}],ldMinLbs:2000,ldFuelPct:0,ldSpread:5,ldMiDay:500,ldEst:'nb',usdot:'',mcNo:'',taxPct:0,depositPct:25,ntePct:15,quoteDays:30,commPct:0,crewCost:24,
   trucks:[{id:'t26',name:'Box 1 (26 ft)',cf:1700},{id:'t20',name:'Box 2 (20 ft)',cf:1000},{id:'t16',name:'Van (16 ft)',cf:800}],
   crew:['Marcus','Dee','Luis','Tanya','Andre','Kim'],ccStaff:[],hr:[],
   sources:['Google','Referral','Yelp','Facebook','Repeat customer','Other'],
@@ -2234,6 +2237,7 @@ var OPTS=[
   {g:'price',k:'packDays',t:'Packing days',h:'Packing on a day of its own, before the move: no truck, billed by the hour for the packers, plus the boxes. Add one from a move’s job sheet.',n:[{p:'packRate',l:'Boxes packed an hour, per packer',step:'1'},{p:'dishMin',l:'Minutes to pack a dish pack',step:'1'},{p:'boxPrice',l:'Boxes and materials on a packing day, per box ($)'}]},
   {g:'price',k:'multiDay',t:'Moves over more than one day',h:'A move can run two to five days: each day on the schedule, the truck held overnight, and the bill and pay without the nights. The crew lead taps End day 1 when the day’s work is done.',n:{p:'nightFee',l:'Truck held overnight, per truck each night ($)'}},
   {g:'price',k:'perDiem',def:false,t:'Overnight per diem',h:'For each mover, each night away: a long-distance move the crew goes with, or a move over more than one day the crew stays out on. It’s on the customer’s quote and bill. Pick who gets it: your company, which books the crew’s motel, or the crew, on their paychecks, who book their own.',n:[{p:'perDiem',l:'Per diem, each mover each night ($)'},{p:'perDiemTo',l:'Who gets it',sel:[['company','Company books the motel'],['crew','On the crew’s paychecks']]}]},
+  {g:'price',k:'valuation',def:false,t:'Valuation coverage',h:'Each quote has the coverage the customer picks: Basic, 60¢ a pound for each item at no charge, or Full value, what they say everything moving is worth, for a charge. It’s on the bill they sign and on a damage claim. A move across state lines has to offer both.',n:[{p:'valRate',l:'Full value, for each $1,000 of value ($)',step:'0.01'},{p:'valMinLb',l:'Full value, at least this much a pound ($)',step:'0.01'},{p:'valDed',l:'Full value deductible ($)'}]},
   {g:'forms',k:'forms',t:'Signatures before payment',h:'The customer signs the forms marked Required before paying. Off: no forms are asked for.'},
   {g:'pay',k:'payLink',t:'Pay links and QR codes',h:'The customer pays on their own phone.'},
   {g:'pay',k:'payCard',t:'Typing a card in',h:'The lead types the customer’s card in.'},
@@ -2557,7 +2561,7 @@ function calcLong(d,S){
   var trucks=S.trucks.slice().sort(function(a,b){return a.cf-b.cf});
   var truck=trucks.find(function(t){return t.id===d.truckId})||trucks.find(function(t){return cf*1.08<=t.cf})||trucks[trucks.length-1]||{id:'',name:'No truck',cf:1};
   var nTrucks=Math.max(1,Math.ceil(cf*1.08/truck.cf)),pct=cf?Math.min(1,cf/(nTrucks*truck.cf)):0;
-  var band=ldRateFor(miles,S),bill=lbs?Math.max(L.min,lbs):0,lines=[],fixed=0,pd=cf?pdOf(d,S,crew):null;
+  var band=ldRateFor(miles,S),bill=lbs?Math.max(L.min,lbs):0,lines=[],fixed=0,pd=cf?pdOf(d,S,crew):null,vl=cf?valOf(d,S,lbs):null;
   var add=function(label,amt,k){lines.push({label:label,amt:amt,k:k});if(k==='fixed')fixed+=amt};
   if(cf){
     var haul=Math.round(bill/100*band.r);
@@ -2567,6 +2571,7 @@ function calcLong(d,S){
     if(d.pack&&boxes>0&&opt('packing',S))add('Packing and materials: '+boxes+' boxes',Math.round(boxes*S.packPerBox),'fixed');
     if(fees>0)add('Specialty items',Math.round(fees),'fixed');
     if(pd){add(pdLabel(pd),pd.amt,'fixed');lines[lines.length-1].pd=1}
+    if(vl&&vl.amt>0){add(valLabel(vl),vl.amt,'fixed');lines[lines.length-1].val=1}
     if(num(d.discount)>0)add('Discount',-Math.round(num(d.discount)),'fixed');
   }
   var subtotal=lines.reduce(function(a,l){return a+l.amt},0);
@@ -2580,6 +2585,7 @@ function calcLong(d,S){
     flat:est==='b',shopTravel:false,backH:0,capNte:false,driveH:0,
     ld:{est:est,lbs:lbs,bill:bill,min:L.min,rate:band.r,fuel:L.fuel,miles:miles,cap:est==='nb'?round2(total*1.1):0}};
   if(pd)lq.pd=pd;
+  if(vl)lq.val=vl;
   return lq;
 }
 // the quote screen's line about a long-distance move
@@ -2688,7 +2694,7 @@ function calc(d,S){
   var pct=cf?Math.min(1,cf/(nTrucks*truck.cf)):0;
   var lines=[],rate=S.rates['r'+crew]||0,mileRate=num(S.mileRate),fixed=0,billMi=Math.round(miles*100)/100;
   var add=function(label,amt,k){lines.push({label:label,amt:amt,k:k});if(k==='fixed')fixed+=amt};
-  var pd=cf?pdOf(d,S,crew):null;
+  var pd=cf?pdOf(d,S,crew):null,vl=cf?valOf(d,S,cf*7):null;
   if(cf){
     add(crew+' movers, '+hours+' hr'+(mileage?' loading and unloading':'')+' at '+money(rate)+'/hr',Math.round(rate*hours),'hours');
     if(opt('truckFee',S))add((nTrucks>1?nTrucks+' trucks':'Truck')+' and fuel',Math.round(S.truckFee*nTrucks),'fixed');
@@ -2698,6 +2704,7 @@ function calc(d,S){
     if(flights>0&&opt('stairs',S))add('Stairs: '+flights+' flight'+(flights===1?'':'s'),Math.round(flights*S.stairFee),'fixed');
     if(d.pack&&boxes>0&&opt('packing',S))add('Packing and materials: '+boxes+' boxes',Math.round(boxes*S.packPerBox),'fixed');
     if(fees>0)add('Specialty items',Math.round(fees),'fixed');
+    if(vl&&vl.amt>0){add(valLabel(vl),vl.amt,'fixed');lines[lines.length-1].val=1}
     if(num(d.discount)>0)add('Discount',-Math.round(num(d.discount)),'fixed');
   }
   var subtotal=lines.reduce(function(a,l){return a+l.amt},0);
@@ -2715,6 +2722,7 @@ function calc(d,S){
   // the dish packs' packing time, and the minutes it was worked out at (a new quote on site uses the same)
   if(dishes&&cf){qo.dishes=dishes;qo.dishMin=dishMinOf(S)}
   if(pd)qo.pd=pd;   // the overnight per diem it was made with
+  if(vl)qo.val=vl;   // the valuation coverage it was made with
   return qo;
 }
 /* ---------- the final bill, from what really happened ----------
@@ -3159,6 +3167,7 @@ function billSignHtml(j){
   var bb=billBody(j),q=j.quote||{},pd=paidOf(j);
   return '<div class="sigbill"><h3>The bill</h3><table class="lines"><tr'+(bb.it?' class="ref"':'')+'><td>Quote</td><td>'+money(q.total)+'</td></tr>'+bb.html+'<tr class="total"><td>Bill</td><td>'+money(totalOf(j))+'</td></tr>'+
     (pd>0?'<tr><td>Paid so far</td><td>'+money(pd)+'</td></tr><tr><td>Balance</td><td>'+money(balOf(j))+'</td></tr>':'')+'</table>'+
+    (q.val?'<p class="sigval"><b>'+(q.val.kind==='full'?'Full value coverage':'Basic coverage')+'.</b> '+esc(valSign(q.val))+'</p>':'')+
     (opt('billLock')?'<p class="hint">By signing, you agree to this bill. Once it’s signed, only the office can change it.</p>':'<p class="hint">By signing, you agree to this bill.</p>')+'</div>';
 }
 function custKey(j){var d=(j.d.phone||'').replace(/\D/g,'');return d||String(j.d.name||'').trim().toLowerCase()}
@@ -3278,6 +3287,44 @@ function pdOf(d,S,crew){
   if(!(r>0)||!(nt>0))return null;
   return {rate:r,nights:nt,n:n,to:pdToOf(S),amt:round2(r*nt*n)};
 }
+/* ---------- valuation coverage (batch 20, Nov 30) ----------
+   From Richie's boss's MoveitPro closeout: "valuation coverage (Basic $0.60/lb/item)". Options › Valuation coverage:
+   each quote has the coverage the customer picks (d.val): Basic, released value, 60¢ a pound for each item at no
+   charge; or Full value: what they declare everything moving is worth (d.valAmt), at least the company's least a
+   pound times the move's weight (7 lb a cu ft, or a long-distance move's weight), at the company's price for each
+   $1,000 (valRate), less its deductible (valDed): a 'fixed' line on the quote ("Full value protection: $30,000
+   declared"). The quote keeps it as made (q.val). It's on the bill the customer signs at the end, on the crew lead's
+   quote and the job sheet, in the customer app, and on a damage claim. The server works a new quote on site out the
+   same way (priceCalc). */
+var VAL_LB=0.6;
+function valRateOf(S){return Math.max(0,num((S||state.settings).valRate))}
+function valMinLbOf(S){return Math.max(0,num((S||state.settings).valMinLb))}
+function valDedOf(S){return Math.max(0,num((S||state.settings).valDed))}
+function valOf(d,S,lbs){
+  if(!opt('valuation',S)||jobTypeOf(d)||stoIs(d))return null;
+  if(d.val!=='full')return {kind:'basic',lb:VAL_LB};
+  var least=Math.ceil(num(lbs)*valMinLbOf(S)),dec=Math.max(least,Math.round(num(d.valAmt)));
+  return {kind:'full',declared:dec,least:least,rate:valRateOf(S),minLb:valMinLbOf(S),ded:valDedOf(S),amt:Math.round(dec/1000*valRateOf(S))};
+}
+function valLabel(v){return 'Full value protection: '+money(v.declared)+' declared'+(num(v.ded)>0?', '+money(num(v.ded))+' deductible':'')}
+// the office's and the crew's words, and the customer's
+function valShort(v){if(!v)return '';return v.kind==='full'?'Valuation: Full value, '+money(num(v.declared))+(num(v.ded)>0?', '+money(num(v.ded))+' deductible':', no deductible')+'.':'Valuation: Basic, 60¢ a pound for each item, no charge.'}
+function valCust(v){if(!v)return '';return v.kind==='full'?'Full value coverage: anything damaged or lost is repaired, replaced or paid for, up to '+money(num(v.declared))+(num(v.ded)>0?', less the '+money(num(v.ded))+' deductible':'')+'.'
+  :'Basic coverage, at no charge: anything damaged or lost is paid for at 60¢ a pound for each item, no more (a 25-lb TV: $15).'}
+// the quote's Price step: Basic or Full value, and what everything is worth
+function valQuoteHtml(d,S,q){
+  if(!opt('valuation',S)||jobTypeOf(d)||stoIs(d))return '';
+  var full=d.val==='full',lbs=Math.round(num(q&&q.lbs)),least=Math.ceil(lbs*valMinLbOf(S));
+  return '<div class="valbox"><h3>Valuation coverage</h3>'+
+    '<label class="check"><input type="radio" name="qval" data-d="val" value="basic"'+(full?'':' checked')+'> <span><b>Basic</b>: 60¢ a pound for each item, no charge</span></label>'+
+    '<label class="check"><input type="radio" name="qval" data-d="val" value="full"'+(full?' checked':'')+'> <span><b>Full value</b>: what everything is worth, '+money(valRateOf(S))+' for each $1,000'+(valDedOf(S)>0?', '+money(valDedOf(S))+' deductible':'')+'</span></label>'+
+    (full?fld('What everything moving is worth ($)','<input data-d="valAmt" type="number" inputmode="decimal" min="0" value="'+esc(String(d.valAmt||''))+'" placeholder="At least '+money(least)+'">')+
+      '<p class="hint" style="margin:4px 0 0">At least '+money(valMinLbOf(S))+' a pound: about '+fmtInt(lbs)+' lb, so '+money(least)+'.</p>'
+      :'<p class="hint" style="margin:4px 0 0">Basic is the coverage the law sets when nothing more is bought.</p>')+'</div>';
+}
+// on the bill the customer signs, after "Full value coverage." or "Basic coverage."
+function valSign(v){return v.kind==='full'?'Anything damaged or lost is repaired, replaced or paid for, up to '+money(num(v.declared))+(num(v.ded)>0?', less the '+money(num(v.ded))+' deductible':'')+'.':'At no charge: anything damaged or lost is paid for at 60¢ a pound for each item, no more (a 25-lb TV: $15).'}
+function valLineHtml(q){return q&&q.val?'<p class="hint" style="margin:6px 0 0">'+esc(valShort(q.val))+'</p>':''}
 function pdLabel(p){return 'Overnight per diem: '+p.n+' mover'+(p.n===1?'':'s')+' for '+p.nights+' night'+(p.nights===1?'':'s')+' at '+money(p.rate)+' each a night'}
 function pdWords(q){var p=q.pd,nw=p.nights+' night'+(p.nights===1?'':'s');
   return (q.kind==='long'?'The crew is away '+nw+', on the road to the delivery (the window’s first day, until you set the day) and back':'The crew stays out '+nw)+': '+
@@ -3595,7 +3642,7 @@ function custMoveOf(j,S){
   return {id:j.id,org:'',company:String(S.company||''),phone:custPhone(S),status:j.status,test:!!j.test,
     type:jobTypeOf(j),labor:jobTypeOf(j)==='labor'?laborKindOf(j):'',inv:invoiceJob(j)?{no:num((j.inv||{}).no),due:invDue(j),terms:termsOf(j)}:null,
     d:{name:d.name||'',phone:d.phone||'',email:d.email||'',moveDate:d.moveDate||'',time:d.time||'',from:d.from||'',to:d.to||'',days:extraDays(d).map(function(x){return {date:x.date,time:x.time||''}})},
-    quote:{lines:(q.lines||[]).map(function(l){return {label:String(l.label||''),amt:num(l.amt)}}),total:num(q.total),nte:!q.flat&&q.capNte!==false?num(q.nte):0,deposit:num(q.deposit),crew:num(q.crew),hours:num(q.hours),trucks:noTruckQ(q)?0:num(q.nTrucks)||1,flat:!!q.flat,until:quoteUntil(j)},
+    quote:{lines:(q.lines||[]).map(function(l){return {label:String(l.label||''),amt:num(l.amt)}}),val:q.val?{kind:q.val.kind==='full'?'full':'basic',declared:num(q.val.declared),ded:num(q.val.ded)}:null,total:num(q.total),nte:!q.flat&&q.capNte!==false?num(q.nte):0,deposit:num(q.deposit),crew:num(q.crew),hours:num(q.hours),trucks:noTruckQ(q)?0:num(q.nTrucks)||1,flat:!!q.flat,until:quoteUntil(j)},
     items:(j.items||[]).map(function(it){return {name:String(it.name||''),qty:num(it.qty)}}),
     bill:{total:totalOf(j),paid:paidOf(j),due:balOf(j),deposit:depositDue(j),now:ldNowDue(j)},
     pays:(j.payments||[]).filter(function(p){return payCounts(p)||num(p.tip)>0}).map(function(p){return {amt:payCounts(p)?num(p.amt):0,tip:num(p.tip),method:String(p.method||''),date:p.date||'',ts:p.ts||0}}),
@@ -4513,7 +4560,8 @@ function custUntilHtml(q){var u=q&&q.until;if(!u||!/^\d{4}-\d\d-\d\d$/.test(u))r
 function custLinesHtml(m,fin){
   var q=m.quote,rows=q.lines.map(function(l){return '<tr><td>'+esc(l.label)+'</td><td>'+(l.amt<0?'−':'')+money(Math.abs(l.amt))+'</td></tr>'}).join('');
   return '<table class="lines">'+rows+(fin?'<tr class="sub"><td>Quote</td><td>'+money(q.total)+'</td></tr><tr class="total"><td>Your bill</td><td>'+money(m.bill.total)+'</td></tr>':'<tr class="total"><td>'+(q.flat?'Price':'Estimate')+'</td><td>'+money(q.total)+'</td></tr>')+'</table>'+
-    (q.flat||fin?'':'<p class="hint">Billed by the hour from your crew’s times'+(q.nte?', with an estimated top price of '+money(q.nte):'')+'.</p>');
+    (q.flat||fin?'':'<p class="hint">Billed by the hour from your crew’s times'+(q.nte?', with an estimated top price of '+money(q.nte):'')+'.</p>')+
+    (q.val?'<p class="hint">'+esc(valCust(q.val))+'</p>':'');
 }
 var CUST_PILL={request:['Requested','lead'],quote:['Quote','quoted'],booked:['Booked','booked'],today:['Moving today','active'],due:['Moved · bill due','done'],done:['Done','paid'],storage:['In storage','storage']};
 function custBtn(m,act,label,pri){return '<button class="btn'+(pri?' primary':'')+'" data-act="'+act+'" data-k="'+esc(custKeyOf(m))+'">'+label+'</button>'}
@@ -5499,7 +5547,7 @@ function renderQuote(){
      (jt?'':fld('Truck','<select data-d="truckId">'+truckOpts+'</select>'))+
      fld('Hours (leave blank for auto)','<input data-d="hoursOverride" type="number" inputmode="decimal" step="0.5" value="'+dv('hoursOverride')+'">')+
      (isCC()?'':fld('Discount ($)','<input data-d="discount" type="number" inputmode="decimal" value="'+dv('discount')+'">'))+
-   '</div></div></details>'+(jt?'':ldQuoteHtml(d,S))+'<table class="lines" id="qLines" style="margin-top:6px"></table><div id="qCrew"></div><div id="qSto"></div><p class="hint" id="kindNote" aria-live="polite" style="margin:8px 0 12px"></p>'+
+   '</div></div></details>'+(jt?'':ldQuoteHtml(d,S))+'<table class="lines" id="qLines" style="margin-top:6px"></table><div id="qCrew"></div><div id="qSto"></div>'+valQuoteHtml(d,S,calc(d,S))+'<p class="hint" id="kindNote" aria-live="polite" style="margin:8px 0 12px"></p>'+
    fld('Job notes','<textarea data-d="notes" placeholder="Elevator reserved, drop-off at 2 PM">'+dv('notes')+'</textarea>')+'<p class="hint">'+(isCC()?'The crew reads these on the job. Once it’s booked, only dispatch and the owner change them.':'Crew and leads can read job notes but cannot change them. Only dispatch and the owner can.')+'</p></section>'+
    '<section class="card dp-card" id="dayPlan" aria-live="polite"></section>':'')+
    '<div class="qbar"><div class="grow"><div class="tot" id="qTot">$0</div><small id="qSub"></small></div>'+
@@ -5872,7 +5920,7 @@ function renderSheet(){
    packLinkHtml(j)+invoiceSecHtml(j)+
    '<div class="sec" data-meta="'+esc(secMeta(j,'notes'))+'"><h3>Job notes</h3><textarea data-j="notes" aria-label="Job notes" placeholder="Gate code, elevator booking, what to bring" style="width:100%;min-height:72px;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:16px;color:var(--text)">'+esc(jv(j,'notes'))+'</textarea>'+jedBarHtml(j,'notes')+walkVidsHtml(j,'sheet')+'</div>'+
    (onJob||(j.crewNotes||[]).length?'<div class="sec" data-meta="'+((j.crewNotes||[]).length||'')+'"><h3>Crew notes</h3><p class="hint" style="margin:-4px 0 6px">Written by the crew in the field. Gate codes, access details, anything for the office.</p>'+cnotes+'</div>':'')+
-   (stoIs(j)?'':'<div class="sec" data-meta="'+money(totalOf(j))+'"><h3>Quote</h3><table class="lines">'+lines+'</table>'+(j.closed?'':billLockHtml(j))+(j.createdBy||j.createdCC?'<p class="hint" style="margin:6px 0 0">Quote made by '+(j.createdCC?esc(j.createdBy?j.createdBy+' (call center)':'the call center'):esc(j.createdBy)+whoTag(j.createdBy))+'</p>':'')+'<p class="hint">'+esc(items)+'</p>'+quoteMetaHtml(j)+clockHtml(j)+rqHistHtml(j,true)+'</div>')+
+   (stoIs(j)?'':'<div class="sec" data-meta="'+money(totalOf(j))+'"><h3>Quote</h3><table class="lines">'+lines+'</table>'+(j.closed?'':billLockHtml(j))+(j.createdBy||j.createdCC?'<p class="hint" style="margin:6px 0 0">Quote made by '+(j.createdCC?esc(j.createdBy?j.createdBy+' (call center)':'the call center'):esc(j.createdBy)+whoTag(j.createdBy))+'</p>':'')+'<p class="hint">'+esc(items)+'</p>'+valLineHtml(j.quote)+quoteMetaHtml(j)+clockHtml(j)+rqHistHtml(j,true)+'</div>')+
    (shownMats?'<div class="sec" data-meta="'+esc(secMeta(j,'mats'))+'"><h3>Materials and costs</h3>'+matSection(j,'s',myName()||'Office',true)+'</div>':'')+
    (shownPay?payHtml:'')+
    (shownForms?fsec:'')+
@@ -6044,6 +6092,7 @@ function rqSettings(j){
   if(typeof q0.flat==='boolean')o.byClock=!q0.flat;
   if(typeof q0.capNte==='boolean')S2.nteCap=q0.capNte;
   if(typeof q0.shopTravel==='boolean')S2.shopTravel=q0.shopTravel;
+  if(q0.val&&typeof q0.val==='object'){o.valuation=true;if(q0.val.rate!=null)S2.valRate=num(q0.val.rate);if(q0.val.minLb!=null)S2.valMinLb=num(q0.val.minLb);if(q0.val.ded!=null)S2.valDed=num(q0.val.ded)}
   var L=Array.isArray(q0.lines)?q0.lines:[],line=function(re){for(var i=0;i<L.length;i++)if(L[i]&&re.test(String(L[i].label)))return L[i];return null};
   if(L.length){
     var tl=line(/^(\d+ trucks|Truck) and fuel$/);o.truckFee=!!tl;if(tl)S2.truckFee=num(tl.amt)/Math.max(1,num(q0.nTrucks));
@@ -7931,7 +7980,7 @@ function ccCall(id){
    companies beside it. */
 // What a rate card holds: the prices and what makes them. The database keeps the same keys in its copy
 // (supabase-callcenter.sql, ratecard_of), so the call center never reads a company's crew, pay, costs or phones.
-var CARD_KEYS=['company','rates','minHours','prod','mph','shopAddress','shopTravel','shopGeo','includedMiles','mileRate','truckFee','stairFee','packPerBox','dishMin','perDiem','perDiemTo','taxPct','depositPct','ntePct','nteCap','trucks','catalog','sources','customFields','opt','truckDay','quoteDays','callScript'];
+var CARD_KEYS=['company','rates','minHours','prod','mph','shopAddress','shopTravel','shopGeo','includedMiles','mileRate','truckFee','stairFee','packPerBox','dishMin','perDiem','perDiemTo','valRate','valMinLb','valDed','taxPct','depositPct','ntePct','nteCap','trucks','catalog','sources','customFields','opt','truckDay','quoteDays','callScript'];
 // and the movers: how many are on the crew list, and how many are off each day (never who)
 function rateCardOf(S){var o={};CARD_KEYS.forEach(function(k){if(S&&S[k]!==undefined)o[k]=clone(S[k])});if(S&&Array.isArray(S.crew)){var off={},D=S.daysOff||{};Object.keys(D).forEach(function(d){var n=(D[d]||[]).filter(function(x,i,a){return S.crew.indexOf(x)>=0&&a.indexOf(x)===i}).length;if(n)off[d]=n});o.movers={n:S.crew.length,off:off}}return o}
 // under a rate card in the call center's app, so none of the sample company's own people or numbers show through
@@ -8245,7 +8294,7 @@ function crewKit(me){
       (q.capNte!==false&&!q.flat&&q.nte>0?'<tr><td><small>Estimated top price</small></td><td><small>'+money(q.nte)+'</small></td></tr>':'')+
       (q.deposit>0?'<tr><td><small>Deposit at booking</small></td><td><small>'+money(q.deposit)+'</small></td></tr>':'');
     var items=(j.items||[]).map(function(i){return esc(i.name)+' × '+i.qty}).join(', ');
-    return '<div class="cc-sec cc-quote"><h4>Quote</h4>'+(basis?'<p class="hint" style="margin:0 0 4px">'+esc(basis)+'</p>':'')+'<table class="lines">'+rows+'</table>'+
+    return '<div class="cc-sec cc-quote"><h4>Quote</h4>'+(basis?'<p class="hint" style="margin:0 0 4px">'+esc(basis)+'</p>':'')+'<table class="lines">'+rows+'</table>'+valLineHtml(q)+
       (q.kind==='long'?'<p class="hint" style="margin:6px 0 0">'+(q.flat?'Binding estimate: the bill is this estimate.':'Non-binding estimate: the bill comes from the net weight. At delivery, at most '+money(num((q.ld||{}).cap))+' (110%), plus what’s added on the job.')+'</p>':q.flat?'<p class="hint" style="margin:6px 0 0">Flat price: the bill is this quote.</p>':'')+
       (items?'<p class="hint" style="margin:6px 0 0">Items: '+items+'</p>':'')+clockHtml(j,true)+rqCardHtml(j,me)+'</div>';
   }
@@ -10971,10 +11020,10 @@ function claimsSecHtml(j){
   if(!L.length&&!(on&&['active','done','paid'].indexOf(j.status)>=0))return '';
   var open=L.filter(claimOpen),names=(j.items||[]).map(function(i){return i.name});
   var rows=L.map(function(c){
-    var rv=releasedOf(j,c.item);
+    var rv=releasedOf(j,c.item),fv=(j.quote||{}).val;
     return '<div class="who claim" style="display:block"><div class="row between"><b>'+esc(c.item||'An item')+'</b><span class="pill'+(claimOpen(c)?' warn':'')+'">'+esc(claimStWord(c.status)+(c.status==='paid'?' '+money(c.paid||0):''))+'</span></div>'+
       '<small>'+esc(claimFromWord(c.from)+' · '+fmtStamp(c.at)+(c.by?' · '+c.by:''))+'</small>'+(c.what?'<div style="white-space:pre-wrap;margin-top:4px">'+esc(c.what)+'</div>':'')+
-      '<small>'+(c.amt?'Claimed '+money(c.amt):'No amount claimed')+(rv?' · released value about '+money(rv)+' ($0.60 a pound)':'')+'</small>'+
+      '<small>'+(c.amt?'Claimed '+money(c.amt):'No amount claimed')+(fv&&fv.kind==='full'?' · full value: up to '+money(num(fv.declared))+' for the move'+(num(fv.ded)>0?', less the '+money(num(fv.ded))+' deductible':''):rv?' · released value about '+money(rv)+' ($0.60 a pound)':'')+'</small>'+
       '<div class="chips" style="margin:8px 0 0">'+CLAIM_ST.map(function(s){return '<button class="chip'+(c.status===s[0]||(!c.status&&s[0]==='open')?' on':'')+'" data-act="cl:st" data-cid="'+c.id+'" data-v="'+s[0]+'" aria-pressed="'+(c.status===s[0])+'">'+s[1]+'</button>'}).join('')+'</div>'+
       (c.status==='paid'?fld('Paid to them ($)','<input data-clpaid="'+c.id+'" data-money="1" type="text" inputmode="numeric" autocomplete="off" value="'+esc(fmtCents(Math.round(num(c.paid)*100)))+'">'):'')+'</div>';
   }).join('');
@@ -13883,6 +13932,7 @@ document.addEventListener('input',function(e){
   else if(t.dataset.dday!==undefined){var qdd=state.draft,qk=+t.dataset.dday;qdd.days=(Array.isArray(qdd.days)?qdd.days:[]).map(function(x){return Object.assign({},x)});if(qdd.days[qk]){qdd.days[qk][t.dataset.k]=t.value;save();updateQuote()}}
   else if(t.dataset.ld!==undefined){ldInput(t)}
   else if(t.dataset.d==='moveKind'){state.draft.moveKind=t.value;ldSync(state.draft,S);save();renderQuote()}
+  else if(t.dataset.d==='val'){state.draft.val=t.value==='full'?'full':'basic';save();renderQuote()}
   else if(t.dataset.d!==undefined){state.draft[t.dataset.d]=t.type==='checkbox'?t.checked:t.value;ldSync(state.draft,S);if(t.dataset.d==='moveDate')renderDayNote();if(t.dataset.d==='miles'){state.draft.milesAuto=false;renderDistNote()}if(t.dataset.d==='milesOut'||t.dataset.d==='milesBack'){state.draft.shopManual=Object.assign({},state.draft.shopManual);state.draft.shopManual[t.dataset.d==='milesOut'?'out':'back']=true;renderShopNote()}save();updateQuote()}
   else if(t.dataset.dcf){state.draft.custom[t.dataset.dcf]=t.value;save()}
   else if(t.id==='clockNote'){ui.clockNote=t.value}
@@ -14016,7 +14066,7 @@ else if(location.hash==='#sos')ui.sosWant=true;   // the link in an emergency te
 (function migrate11(){if(window.claude&&typeof window.claude.use==='function')return;var n=0;state.jobs.forEach(function(j){if((crewAdjs(j).length||/^c[34]:/.test(String(j.clockSig||'')))&&clockStale(j)){rebill(j,'worked out again');n++}});if(n)save()})();
 (function migrate9(){var h=state.ui.sosHide||{},n=Date.now();Object.keys(h).forEach(function(k){if(!(n-h[k]<864e5))delete h[k]});state.ui.sosHide=h})();
 applyTheme();chatInit();syncBoot();render();resumeGeo();commsBaseline();
-if(window.__TALLY_TEST)window.__tally={state:function(){return state},sync:sync,chat:chat,save:save,syncOut:syncOut,jobDoc:jobDoc,comms:comms,ui:ui,people:people,loadPeople:loadPeople,pay:pay,qrSvg:qrSvg,sos:sos,sosSync:sosSync,sosAll:sosAll,sosRefresh:sosRefresh,calc:calc,moveKind:moveKind,kindLine:kindLine,clockBill:clockBill,clockSig:clockSig,bidActual:bidActual,conflictsFor:conflictsFor,paidToday:paidToday,crewMs:crewMs,shiftMs:shiftMs,render:render,themes:THEMES,varsFor:varsFor,contrastOf:contrastOf,needsSched:needsSched,jobTrucks:jobTrucks,trucksNoDriver:trucksNoDriver,canDrive:canDrive,defaultSettings:defaultSettings,rqBuild:rqBuild,rqKey:rqKey,rqItemsArr:rqItemsArr,docToJob:docToJob,canon:canon,mvAdd:mvAdd,billHours:billHours,clockRows:clockRows,clockStale:clockStale,schedRecs:schedRecs,schedOf:schedOf,dayLoad:dayLoad,dirApply:dirApply,openJob:openJob,billCrewAt:billCrewAt,mvRate:mvRate,applyClock:applyClock,mvSummary:mvSummary,billOld:billOld,mvUndo:mvUndo,backTry:backTry,crewForm:crewForm,crewReq:crewReq,crewShort:crewShort,crewShortN:crewShortN,crewPut:crewPut,formsPending:formsPending,planDay:planDay,fitAt:fitAt,fitTimes:fitTimes,needOf:needOf,nextRoom:nextRoom,deskLoad:deskLoad,deskRecs:deskRecs,deskCos:deskCos,dayPlanOf:dayPlanOf,moversOn:moversOn,rateCardOf:rateCardOf,hmMin:hmMin,minHm:minHm,dayLoadIn:dayLoadIn,loadWords:loadWords,availWords:availWords,carryDraft:carryDraft,fitIn:fitIn,slotWords:slotWords,slotNo:slotNo,fitWhy:fitWhy,custMoveOf:custMoveOf,emailKey:emailKey,walkLink:walkLink,walkVidsHtml:walkVidsHtml,walkCalls:walkCalls,walkDueC:walkDueC,walkAdopt:walkAdopt,walkSweepSoon:walkSweepSoon,walkW:walkW,wk:function(){return wk},custSurveyHtml:custSurveyHtml,walkMinsW:walkMinsW,custMoves:custMoves,custPeople:custPeople,custStage:custStage,custDueNow:custDueNow,csTipAmt:csTipAmt,tipsOf:tipsOf,custBookWhy:custBookWhy,custCur:custCur,custCrewForm:custCrewForm,crewWhen:crewWhen,reqOpen:reqOpen,reqRange:reqRange,tipAskJ:tipAskJ,flowTipAsk:flowTipAsk,flowTipAmt:flowTipAmt,csAgainWhy:csAgainWhy,custCatalog:custCatalog,totalOf:totalOf,jobDiff:jobDiff,ccQuotes:ccQuotes,salesStage:salesStage,salesLine:salesLine,salesReport:salesReport,salesMissed:salesMissed,jobName:jobName,webQuoteRead:webQuoteRead,leadNotice:leadNotice,ringPoll:ringPoll,ringShow:ringShow,salesRunsOut:salesRunsOut,commOf:commOf,surveyOf:surveyOf,surveyText:surveyText,quoteUntil:quoteUntil,salesBodyC:salesBodyC,custCardHtml:custCardHtml,custNextHtml:custNextHtml,payrollData:payrollData,paySheets:paySheets,xlsxBook:xlsxBook,csvOf:csvOf,tsvOf:tsvOf,periodOf:periodOf,lastPeriod:lastPeriod,periodStep:periodStep,payCfg:payCfg,splitCents:splitCents,tipShares:tipShares,jobOwnMs:jobOwnMs,hrHas:hrHas,canHR:canHR,hrOnly:hrOnly,payUi:payUi,crc32:crc32,sidesOf:sidesOf,rateCardHtml:rateCardHtml,balOf:balOf,money:money,takePhotos:takePhotos,phonePhotos:phonePhotos,shrink:shrink,phone:phone,claimsOf:claimsOf,claimAdd:claimAdd,claimSet:claimSet,releasedOf:releasedOf,custClaimOk:custClaimOk,claimsCard:claimsCard,custClaimsHtml:custClaimsHtml,csClaimGo:csClaimGo,docToJob2:docToJob,truckDueAlerts:truckDueAlerts,jobDays:jobDays,onDate:onDate,daySpans:daySpans,dayHoursOf:dayHoursOf,splitHours:splitHours,minusPauses:minusPauses,endDay:endDay,resumeDay:resumeDay,jobPaused:jobPaused,dayNow:dayNow,canEndDay:canEndDay,setDays:setDays,laterDayMiss:laterDayMiss,blockOfDay:blockOfDay,jobTypeOf:jobTypeOf,laborKindOf:laborKindOf,crewOnly:crewOnly,priced:priced,addrRoles:addrRoles,routeWords:routeWords,invoiceJob:invoiceJob,invDue:invDue,invState:invState,invSweep:invSweep,invLine:invLine,termsOf:termsOf,packDayFrom:packDayFrom,setStatus:setStatus,phaseNext:phaseNext,custKindHtml:custKindHtml,opt:opt,blankDraft:blankDraft,finishNow:finishNow,ldSync:ldSync,ldRateFor:ldRateFor,addrState:addrState,ldInter:ldInter,roadDays:roadDays,ldNow:ldNow,ldWeigh:ldWeigh,ldWeightBill:ldWeightBill,ldBilledLater:ldBilledLater,ldCustInfo:ldCustInfo,custLdHtml:custLdHtml,ldDayAlerts:ldDayAlerts,flowAmtNow:flowAmtNow,stoIs:stoIs,stoOf:stoOf,stoCfg:stoCfg,stoSweep:stoSweep,stoFrom:stoFrom,stoClose:stoClose,stoReopen:stoReopen,stoBills:stoBills,stoDueSince:stoDueSince,stoLate:stoLate,stoMonthly:stoMonthly,stoCustInfo:stoCustInfo,stoBillDates:stoBillDates,stoNext:stoNext,stoOutJob:stoOutJob,stoNewAcct:stoNewAcct,stoAlerts:stoAlerts,stoUsedBy:stoUsedBy,stoReportCard:stoReportCard,stoSetVaults:stoSetVaults,stoPriceOf:stoPriceOf,stoLock:stoLock,stoUnitLine:stoUnitLine,stoCap:stoCap,stoSuggest:stoSuggest,canRefund:canRefund,refundLeft:refundLeft,siOn:siOn,siAll:siAll,siUnits:siUnits,siTake:siTake,siNextN:siNextN,siCan:siCan,siMove:siMove,guideSteps:guideSteps,guideCount:guideCount,isDish:isDish,dishMinOf:dishMinOf,catalogUp:catalogUp,crewFor:crewFor,packersFor:packersFor,pdNights:pdNights,billLock:billLock,billOpen:billOpen,billSig:billSig,billLockWords:billLockWords,coQueue:coQueue,coReady:coReady,coDo:coDo,coReopen:coReopen,reviewText:reviewText,allowedTabs:allowedTabs,pdOf:pdOf,pdWords:pdWords,pdNightDates:pdNightDates,pdMotelSet:pdMotelSet,pdBill:pdBill,mapHref:mapHref,stoAsk:stoAsk,stoCrewOn:stoCrewOn,stoCrewUnits:stoCrewUnits,tapOn:tapOn,tapCan:tapCan,tapWhy:tapWhy,stripeWays:stripeWays,flowMethodStripe:flowMethodStripe,stoAutoTick:stoAutoTick,stoCardName:stoCardName,custStoCard:custStoCard,stoTick:stoTick,stripeCards:stripeCards,stoPlanFor:stoPlanFor,stoPlanOf:stoPlanOf,stoHeldBy:stoHeldBy,stoOpenFor:stoOpenFor,stoToIs:stoToIs,stoPlanCust:stoPlanCust,stoSweep:stoSweep,sheetKindLine:sheetKindLine,stoCrewLine:stoCrewLine,stoNewJob:stoNewJob,stoFree:stoFree,custDetailsHtml:custDetailsHtml,newJob:newJob,ldSheetSet:ldSheetSet,paidOf:paidOf,addPayment:addPayment};
+if(window.__TALLY_TEST)window.__tally={state:function(){return state},sync:sync,chat:chat,save:save,syncOut:syncOut,jobDoc:jobDoc,comms:comms,ui:ui,people:people,loadPeople:loadPeople,pay:pay,qrSvg:qrSvg,sos:sos,sosSync:sosSync,sosAll:sosAll,sosRefresh:sosRefresh,calc:calc,moveKind:moveKind,kindLine:kindLine,clockBill:clockBill,clockSig:clockSig,bidActual:bidActual,conflictsFor:conflictsFor,paidToday:paidToday,crewMs:crewMs,shiftMs:shiftMs,render:render,themes:THEMES,varsFor:varsFor,contrastOf:contrastOf,needsSched:needsSched,jobTrucks:jobTrucks,trucksNoDriver:trucksNoDriver,canDrive:canDrive,defaultSettings:defaultSettings,rqBuild:rqBuild,rqKey:rqKey,rqItemsArr:rqItemsArr,docToJob:docToJob,canon:canon,mvAdd:mvAdd,billHours:billHours,clockRows:clockRows,clockStale:clockStale,schedRecs:schedRecs,schedOf:schedOf,dayLoad:dayLoad,dirApply:dirApply,openJob:openJob,billCrewAt:billCrewAt,mvRate:mvRate,applyClock:applyClock,mvSummary:mvSummary,billOld:billOld,mvUndo:mvUndo,backTry:backTry,crewForm:crewForm,crewReq:crewReq,crewShort:crewShort,crewShortN:crewShortN,crewPut:crewPut,formsPending:formsPending,planDay:planDay,fitAt:fitAt,fitTimes:fitTimes,needOf:needOf,nextRoom:nextRoom,deskLoad:deskLoad,deskRecs:deskRecs,deskCos:deskCos,dayPlanOf:dayPlanOf,moversOn:moversOn,rateCardOf:rateCardOf,hmMin:hmMin,minHm:minHm,dayLoadIn:dayLoadIn,loadWords:loadWords,availWords:availWords,carryDraft:carryDraft,fitIn:fitIn,slotWords:slotWords,slotNo:slotNo,fitWhy:fitWhy,custMoveOf:custMoveOf,emailKey:emailKey,walkLink:walkLink,walkVidsHtml:walkVidsHtml,walkCalls:walkCalls,walkDueC:walkDueC,walkAdopt:walkAdopt,walkSweepSoon:walkSweepSoon,walkW:walkW,wk:function(){return wk},custSurveyHtml:custSurveyHtml,walkMinsW:walkMinsW,custMoves:custMoves,custPeople:custPeople,custStage:custStage,custDueNow:custDueNow,csTipAmt:csTipAmt,tipsOf:tipsOf,custBookWhy:custBookWhy,custCur:custCur,custCrewForm:custCrewForm,crewWhen:crewWhen,reqOpen:reqOpen,reqRange:reqRange,tipAskJ:tipAskJ,flowTipAsk:flowTipAsk,flowTipAmt:flowTipAmt,csAgainWhy:csAgainWhy,custCatalog:custCatalog,totalOf:totalOf,jobDiff:jobDiff,ccQuotes:ccQuotes,salesStage:salesStage,salesLine:salesLine,salesReport:salesReport,salesMissed:salesMissed,jobName:jobName,webQuoteRead:webQuoteRead,leadNotice:leadNotice,ringPoll:ringPoll,ringShow:ringShow,salesRunsOut:salesRunsOut,commOf:commOf,surveyOf:surveyOf,surveyText:surveyText,quoteUntil:quoteUntil,salesBodyC:salesBodyC,custCardHtml:custCardHtml,custNextHtml:custNextHtml,payrollData:payrollData,paySheets:paySheets,xlsxBook:xlsxBook,csvOf:csvOf,tsvOf:tsvOf,periodOf:periodOf,lastPeriod:lastPeriod,periodStep:periodStep,payCfg:payCfg,splitCents:splitCents,tipShares:tipShares,jobOwnMs:jobOwnMs,hrHas:hrHas,canHR:canHR,hrOnly:hrOnly,payUi:payUi,crc32:crc32,sidesOf:sidesOf,rateCardHtml:rateCardHtml,balOf:balOf,money:money,takePhotos:takePhotos,phonePhotos:phonePhotos,shrink:shrink,phone:phone,claimsOf:claimsOf,claimAdd:claimAdd,claimSet:claimSet,releasedOf:releasedOf,custClaimOk:custClaimOk,claimsCard:claimsCard,custClaimsHtml:custClaimsHtml,csClaimGo:csClaimGo,docToJob2:docToJob,truckDueAlerts:truckDueAlerts,jobDays:jobDays,onDate:onDate,daySpans:daySpans,dayHoursOf:dayHoursOf,splitHours:splitHours,minusPauses:minusPauses,endDay:endDay,resumeDay:resumeDay,jobPaused:jobPaused,dayNow:dayNow,canEndDay:canEndDay,setDays:setDays,laterDayMiss:laterDayMiss,blockOfDay:blockOfDay,jobTypeOf:jobTypeOf,laborKindOf:laborKindOf,crewOnly:crewOnly,priced:priced,addrRoles:addrRoles,routeWords:routeWords,invoiceJob:invoiceJob,invDue:invDue,invState:invState,invSweep:invSweep,invLine:invLine,termsOf:termsOf,packDayFrom:packDayFrom,setStatus:setStatus,phaseNext:phaseNext,custKindHtml:custKindHtml,opt:opt,blankDraft:blankDraft,finishNow:finishNow,ldSync:ldSync,ldRateFor:ldRateFor,addrState:addrState,ldInter:ldInter,roadDays:roadDays,ldNow:ldNow,ldWeigh:ldWeigh,ldWeightBill:ldWeightBill,ldBilledLater:ldBilledLater,ldCustInfo:ldCustInfo,custLdHtml:custLdHtml,ldDayAlerts:ldDayAlerts,flowAmtNow:flowAmtNow,stoIs:stoIs,stoOf:stoOf,stoCfg:stoCfg,stoSweep:stoSweep,stoFrom:stoFrom,stoClose:stoClose,stoReopen:stoReopen,stoBills:stoBills,stoDueSince:stoDueSince,stoLate:stoLate,stoMonthly:stoMonthly,stoCustInfo:stoCustInfo,stoBillDates:stoBillDates,stoNext:stoNext,stoOutJob:stoOutJob,stoNewAcct:stoNewAcct,stoAlerts:stoAlerts,stoUsedBy:stoUsedBy,stoReportCard:stoReportCard,stoSetVaults:stoSetVaults,stoPriceOf:stoPriceOf,stoLock:stoLock,stoUnitLine:stoUnitLine,stoCap:stoCap,stoSuggest:stoSuggest,canRefund:canRefund,refundLeft:refundLeft,siOn:siOn,siAll:siAll,siUnits:siUnits,siTake:siTake,siNextN:siNextN,siCan:siCan,siMove:siMove,guideSteps:guideSteps,guideCount:guideCount,isDish:isDish,dishMinOf:dishMinOf,catalogUp:catalogUp,crewFor:crewFor,packersFor:packersFor,pdNights:pdNights,billLock:billLock,valOf:valOf,valShort:valShort,valCust:valCust,billOpen:billOpen,billSig:billSig,billLockWords:billLockWords,coQueue:coQueue,coReady:coReady,coDo:coDo,coReopen:coReopen,reviewText:reviewText,allowedTabs:allowedTabs,pdOf:pdOf,pdWords:pdWords,pdNightDates:pdNightDates,pdMotelSet:pdMotelSet,pdBill:pdBill,mapHref:mapHref,stoAsk:stoAsk,stoCrewOn:stoCrewOn,stoCrewUnits:stoCrewUnits,tapOn:tapOn,tapCan:tapCan,tapWhy:tapWhy,stripeWays:stripeWays,flowMethodStripe:flowMethodStripe,stoAutoTick:stoAutoTick,stoCardName:stoCardName,custStoCard:custStoCard,stoTick:stoTick,stripeCards:stripeCards,stoPlanFor:stoPlanFor,stoPlanOf:stoPlanOf,stoHeldBy:stoHeldBy,stoOpenFor:stoOpenFor,stoToIs:stoToIs,stoPlanCust:stoPlanCust,stoSweep:stoSweep,sheetKindLine:sheetKindLine,stoCrewLine:stoCrewLine,stoNewJob:stoNewJob,stoFree:stoFree,custDetailsHtml:custDetailsHtml,newJob:newJob,ldSheetSet:ldSheetSet,paidOf:paidOf,addPayment:addPayment};
 })();
 </script>
 </body>

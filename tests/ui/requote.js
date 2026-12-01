@@ -58,6 +58,18 @@ function cases(T) {
     const S2 = JSON.parse(JSON.stringify(S)); S2.dishMin = 45;
     out.push({ name: 'dish packs, quoted at 20 minutes (local)', settings: S2, job, dr: { items: T.rqItemsArr({ sofa3: 1, bedq: 1, dresser: 1, boxm: 12, dishpack: 9 }), flights: 0, pack: true } });
   }
+  // valuation coverage (batch 20): quoted with Full value at $12 for each $1,000, at least $6 a pound and a $250
+  // deductible; the company changed its numbers since, and the new quote on site keeps the job's, for the bigger
+  // weight; and one with Basic
+  [['full value, declared under the least', 'full', '1000', 'local'], ['full value, declared over the least', 'full', '60000', 'mileage'], ['basic coverage', 'basic', '', 'local']].forEach(([nm, val, amt, kind]) => {
+    const S = JSON.parse(JSON.stringify(D)); S.opt = { valuation: true }; S.valRate = 12; S.valMinLb = 6; S.valDed = 250; S.shopAddress = '';
+    const d = { name: 'Valuation', items: { sofa3: 1, bedq: 2, dresser: 2, boxm: 20 }, miles: kind === 'mileage' ? '64' : '9', milesOut: '', milesBack: '', flights: '', pack: false, discount: '', crew: '', truckId: '', hoursOverride: '', moveKind: kind, custom: {}, val, valAmt: amt };
+    const q0 = T.calc(d, S);
+    const job = { id: 'caseval' + out.length, status: 'booked', createdAt: 1, d: Object.assign({}, d, { items: T.rqItemsArr(d.items) }), quote: q0,
+      items: S.catalog.filter((it) => d.items[it.id] > 0).map((it) => ({ id: it.id, name: it.name, cf: it.cf, qty: d.items[it.id] })), assign: { truckId: 't20', crew: ['Marcus'] }, tally: {} };
+    const S2 = JSON.parse(JSON.stringify(S)); S2.valRate = 15; S2.valMinLb = 7; S2.valDed = 0;
+    out.push({ name: 'valuation: ' + nm + ' (' + kind + ')', settings: S2, job, dr: { items: T.rqItemsArr({ sofa3: 1, bedq: 2, dresser: 3, boxm: 34 }), flights: 0, pack: false } });
+  });
   return out;
 }
 // the new quote the app makes for a case
@@ -68,7 +80,7 @@ function expectOf(T, f) {
   const b = T.rqBuild(T.docToJob(f.job), dr), items = T.rqItemsArr(b.d.items);
   return { d: { items, flights: b.d.flights, pack: b.d.pack, hoursOverride: b.d.hoursOverride }, q: b.q, items: b.items, key: T.rqKey({ d: { items, flights: b.d.flights, pack: b.d.pack }, quote: b.q }) };
 }
-const PRICE_KEYS = ['rates', 'minHours', 'prod', 'mph', 'shopAddress', 'shopTravel', 'truckFee', 'includedMiles', 'mileRate', 'stairFee', 'packPerBox', 'dishMin', 'taxPct', 'depositPct', 'ntePct', 'opt', 'trucks', 'catalog'];
+const PRICE_KEYS = ['rates', 'minHours', 'prod', 'mph', 'shopAddress', 'shopTravel', 'truckFee', 'includedMiles', 'mileRate', 'stairFee', 'packPerBox', 'dishMin', 'valRate', 'valMinLb', 'valDed', 'taxPct', 'depositPct', 'ntePct', 'opt', 'trucks', 'catalog'];
 
 (async () => {
   const A = await load(file, {});

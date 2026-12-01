@@ -3429,7 +3429,7 @@ async function handleStripe(req: Request, kind: HookKind = "platform"): Promise<
    only the office can write. tests/function/requote.ts checks this agrees with the app, case by case. */
 // the app's defaults for what a price is worked out from (defaultSettings in the app)
 export const PRICE_DEFAULTS: J = {
-  rates: { r2: 140, r3: 195, r4: 250 }, minHours: 3, prod: 45, mph: 30, shopAddress: "", shopTravel: true, truckFee: 45, includedMiles: 20, mileRate: 1.5, stairFee: 25, packPerBox: 8, dishMin: 30, taxPct: 0, depositPct: 25, ntePct: 15, opt: {},
+  rates: { r2: 140, r3: 195, r4: 250 }, minHours: 3, prod: 45, mph: 30, shopAddress: "", shopTravel: true, truckFee: 45, includedMiles: 20, mileRate: 1.5, stairFee: 25, packPerBox: 8, dishMin: 30, valRate: 10, valMinLb: 6, valDed: 0, taxPct: 0, depositPct: 25, ntePct: 15, opt: {},
   trucks: [{ id: "t26", name: "Box 1 (26 ft)", cf: 1700 }, { id: "t20", name: "Box 2 (20 ft)", cf: 1000 }, { id: "t16", name: "Van (16 ft)", cf: 800 }],
   catalog: [
     { id: "sofa3", name: "Sofa (3-seat)", cf: 55, cat: "Living room" },
@@ -3492,7 +3492,7 @@ function optOn(S: J, k: string): boolean {
   const o = (S && S.opt) || {};
   if (o[k] === true || o[k] === false) return o[k];
   if (k === "tax") return numP(S.taxPct) > 0;
-  return ["photosReq", "rqOffice", "salesFollow", "dispatchRefund"].indexOf(k) < 0;
+  return ["photosReq", "rqOffice", "salesFollow", "dispatchRefund", "valuation", "perDiem", "closeOut"].indexOf(k) < 0;
 }
 // the settings a price is worked out from: what the company saved, over the app's defaults
 export function priceSettings(saved: J): J {
@@ -3516,6 +3516,15 @@ const isDish = (it: J) => !!it && it.cat === "Boxes" && (it.id === "dishpack" ||
 const dishMinOf = (S: J) => (S.dishMin == null || S.dishMin === "" ? 30 : Math.max(0, numP(S.dishMin)));
 const crewFor = (cf: number) => (cf < 350 ? 2 : cf < 1000 ? 3 : 4);
 // the app's calc(), for a quote whose move type is set (d.moveKind)
+// valuation coverage (batch 20, Nov 30): the app's valOf. Basic: 60¢ a pound for each item, no charge; Full value: what
+// the customer declares, at least the company's least a pound times the weight, at its price for each $1,000.
+export function valOfS(d: J, S: J, lbs: number): J | null {
+  if (!optOn(S, "valuation") || d.jobType === "labor" || d.jobType === "packing" || d.jobType === "storage") return null;
+  if (d.val !== "full") return { kind: "basic", lb: 0.6 };
+  const rate = Math.max(0, numP(S.valRate)), minLb = Math.max(0, numP(S.valMinLb)), ded = Math.max(0, numP(S.valDed));
+  const least = Math.ceil(numP(lbs) * minLb), declared = Math.max(least, Math.round(numP(d.valAmt)));
+  return { kind: "full", declared, least, rate, minLb, ded, amt: Math.round(declared / 1000 * rate) };
+}
 export function priceCalc(d: J, S: J): J {
   let cf = 0, count = 0, boxes = 0, fees = 0;
   S.catalog.forEach((it: J) => { const q = d.items[it.id] || 0; if (!q) return; cf += q * it.cf; count += q; if (it.cat === "Boxes") boxes += q; if (it.fee) fees += q * it.fee; });
@@ -3534,6 +3543,7 @@ export function priceCalc(d: J, S: J): J {
   const nTrucks = Math.max(1, Math.ceil(cf * 1.08 / truck.cf));
   const pct = cf ? Math.min(1, cf / (nTrucks * truck.cf)) : 0;
   const lines: J[] = [], rate = S.rates["r" + crew] || 0, mileRate = numP(S.mileRate), billMi = Math.round(miles * 100) / 100;
+  const vl = cf ? valOfS(d, S, cf * 7) : null;
   let fixed = 0;
   const add = (label: string, amt: number, k: string) => { lines.push({ label, amt, k }); if (k === "fixed") fixed += amt; };
   if (cf) {
@@ -3543,6 +3553,7 @@ export function priceCalc(d: J, S: J): J {
     if (flights > 0 && optOn(S, "stairs")) add("Stairs: " + flights + " flight" + (flights === 1 ? "" : "s"), Math.round(flights * S.stairFee), "fixed");
     if (d.pack && boxes > 0 && optOn(S, "packing")) add("Packing and materials: " + boxes + " boxes", Math.round(boxes * S.packPerBox), "fixed");
     if (fees > 0) add("Specialty items", Math.round(fees), "fixed");
+    if (vl && vl.amt > 0) { add("Full value protection: " + usd(vl.declared) + " declared" + (vl.ded > 0 ? ", " + usd(vl.ded) + " deductible" : ""), vl.amt, "fixed"); lines[lines.length - 1].val = 1; }
     if (numP(d.discount) > 0) add("Discount", -Math.round(numP(d.discount)), "fixed");
   }
   const subtotal = lines.reduce((a, l) => a + l.amt, 0);
@@ -3557,6 +3568,7 @@ export function priceCalc(d: J, S: J): J {
     driveH: mileage && S.mph > 0 ? Math.round(miles / S.mph * 100) / 100 : 0,
   };
   if (dishes && cf) { out.dishes = dishes; out.dishMin = dishMinOf(S); }
+  if (vl) out.val = vl;
   return out;
 }
 // the app's rqSettings(): the rate card the job was quoted at (the quote's own rates and fees)
@@ -3572,6 +3584,7 @@ function rqSettings(job: J, jd: J, S: J): J {
   if (typeof q0.flat === "boolean") o.byClock = !q0.flat;
   if (typeof q0.capNte === "boolean") S2.nteCap = q0.capNte;
   if (typeof q0.shopTravel === "boolean") S2.shopTravel = q0.shopTravel;
+  if (q0.val && typeof q0.val === "object") { o.valuation = true; if (q0.val.rate != null) S2.valRate = numP(q0.val.rate); if (q0.val.minLb != null) S2.valMinLb = numP(q0.val.minLb); if (q0.val.ded != null) S2.valDed = numP(q0.val.ded); }
   const L: J[] = Array.isArray(q0.lines) ? q0.lines : [];
   const line = (re: RegExp) => L.find((l) => l && re.test(String(l.label))) || null;
   if (L.length) {
@@ -4059,7 +4072,8 @@ export function custCopy(org: string, S: J, job: J, o: { company: string; phone:
     d: { name: String(d.name || ""), phone: String(d.phone || ""), email: String(d.email || ""), moveDate: String(d.moveDate || ""), time: String(d.time || ""), from: String(d.from || ""), to: String(d.to || ""),
       // a move over more than one day (batch 10): the days after the first
       days: (Array.isArray(d.days) ? d.days : []).filter((x: J) => x && /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ""))).map((x: J) => ({ date: String(x.date), time: String(x.time || "") })) },
-    quote: { lines: (Array.isArray(qt.lines) ? qt.lines : []).map((l: J) => ({ label: String((l && l.label) || ""), amt: r2(l && l.amt) })), total: r2(qt.total),
+    quote: { lines: (Array.isArray(qt.lines) ? qt.lines : []).map((l: J) => ({ label: String((l && l.label) || ""), amt: r2(l && l.amt) })),
+      val: qt.val && typeof qt.val === "object" ? { kind: qt.val.kind === "full" ? "full" : "basic", declared: r2(qt.val.declared), ded: r2(qt.val.ded) } : null, total: r2(qt.total),
       nte: !qt.flat && qt.capNte !== false ? r2(qt.nte) : 0, deposit: r2(qt.deposit), crew: Number(qt.crew) || 0, hours: Number(qt.hours) || 0, trucks: qt.nTrucks === 0 ? 0 : Number(qt.nTrucks) || 1, flat: !!qt.flat, until: quoteUntilOf(job) },
     items: (Array.isArray(job.items) ? job.items : []).map((it: J) => ({ name: String((it && it.name) || ""), qty: Number(it && it.qty) || 0 })),
     bill: { total: totalC / 100, paid: o.paidC / 100, due: dueC / 100, deposit: depC / 100, now: ldNowC(job, dueC, o.paidC) / 100 },

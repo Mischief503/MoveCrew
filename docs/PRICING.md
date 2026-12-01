@@ -83,6 +83,29 @@ gets it as it was made, so changing Options later doesn't change a quote already
 movers on the job at the first night, as its hours do: 3 people put on a move quoted for 2 are billed the per diem for
 3 ("Quoted for 2 movers: the movers on the job"). A flat price and a long-distance estimate keep it as quoted.
 
+### Valuation coverage
+
+From Nov 30 (from the MoveitPro closeout screen Richie's boss uses: "valuation coverage (Basic $0.60/lb/item)").
+**Setup › Options › Quotes and pricing › Valuation coverage** (off to start) puts the coverage the customer picks on
+each quote, under the price (the quote's **Valuation coverage**):
+
+- **Basic**: 60¢ a pound for each item, at no charge. It's the coverage the law sets when nothing more is bought: a
+  25-lb TV is paid at $15 at most, whatever it cost. No line on the quote.
+- **Full value**: what the customer says everything moving is worth, at least the company's least a pound times the
+  move's weight (7 lb a cu ft; a long-distance move's own weight), at the company's price for each $1,000, less its
+  deductible: "Full value protection: $30,000 declared, $250 deductible", $300 at $10 for each $1,000. Anything damaged
+  or lost is repaired, replaced or paid for, up to that.
+
+The numbers are the company's, under the switch: **Full value, for each $1,000 of value** ($10 to start), **Full
+value, at least this much a pound** ($6 to start) and **Full value deductible** ($0 to start). A move across state
+lines has to offer both, and moves at Full value when the customer doesn't pick (FMCSA); Basic has to be signed for.
+
+The quote keeps the coverage as it was made. It's on the job sheet's quote and the crew lead's ("Valuation: Full
+value, $30,000, no deductible."), in the customer app, and on the bill the customer signs at the end ("Basic coverage.
+At no charge: anything damaged or lost is paid for at 60¢ a pound for each item, no more (a 25-lb TV: $15)."). A damage
+claim on a Full value move says "full value: up to $30,000 for the move" where a Basic one says its released value. A
+new quote on site keeps the job's coverage and its numbers (the server works it out the same way).
+
 The truck and fuel fee, stairs, packing, the deposit and sales tax each have a switch in **Setup ›
 Options › Quotes and pricing** (also in the Rate card). Switched off, they leave the quote; stairs
 and packing leave the quote form too. Sales tax also needs a tax %. All of them are listed in

@@ -31,8 +31,8 @@ const hosted = /supabase/.test(file);
   const lk = $('input[role="switch"][data-s="opt.billLock"]'), co = $('input[role="switch"][data-s="opt.closeOut"]');
   ok(lk && lk.checked && lk.closest('.optgrp').dataset.g === 'bill' && /Lock the bill once it’s signed/.test(lk.closest('.opt').textContent),
     L('Options › Billing out › Lock the bill once it’s signed: on to start'));
-  ok(co && !co.checked && co.closest('.optgrp').dataset.g === 'office' && /Close out jobs/.test(co.closest('.opt').textContent) && /56 of 63 on/.test($('#optCount').textContent),
-    L('Options › Office › Close out jobs: off to start (56 of 63 on)'));
+  ok(co && !co.checked && co.closest('.optgrp').dataset.g === 'office' && /Close out jobs/.test(co.closest('.opt').textContent) && /56 of 64 on/.test($('#optCount').textContent),
+    L('Options › Office › Close out jobs: off to start (56 of 64 on)'));
 
   /* ---------------- the lead bills out: the form shows the bill, and the signature keeps it ---------------- */
   const MT = byName('Marcus Tull');
