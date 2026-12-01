@@ -13,6 +13,7 @@ const H = 36e5;
   const toastTxt = () => $('#toast').textContent;
   const blank = (o) => Object.assign({ name: 'X', phone: '', email: '', source: 'Google', moveDate: '', time: '08:00', from: '', to: '', miles: '', milesOut: '', milesBack: '', flights: '', pack: false, crew: '', truckId: '', hoursOverride: '', discount: '', notes: '', custom: {}, items: {}, editId: '', moveKind: '' }, o);
   const S = (o) => Object.assign(JSON.parse(JSON.stringify(st().settings)), o || {});
+  st().settings.opt.billLock = false;   // the lead and the office change bills after signing here; the lock is in closeout.js
   const lineOf = (q, k) => q.lines.filter((l) => l.k === k);
   const txt = (q) => q.lines.map((l) => l.label + ' ' + l.amt).join(' | ');
 

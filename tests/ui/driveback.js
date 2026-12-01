@@ -21,6 +21,7 @@ const H = 36e5;
   const sign = async () => { $('#sigName').value = 'Customer'; $('#sigAgree').checked = true; $('#sigPad').dispatchEvent(new w.MouseEvent('pointerdown', { bubbles: true })); click('#flow [data-act="flow:sign"]'); await sleep(15); };
   const S = st().settings;
   S.shopAddress = '1200 Industrial Blvd, Austin'; S.nteCap = false;
+  S.opt.billLock = false;   // the lead changes the drive back after the customer signs here; the lock is in closeout.js
   st().ui.me = 'Marcus';
   // a local move 10 mi from the shop to the pickup, 8 mi moving, 15 mi back: the quote's drive back is 0.5 h
   const setUp = (name, d, startedHoursAgo, unloaded) => {

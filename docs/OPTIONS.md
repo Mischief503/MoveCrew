@@ -1,12 +1,12 @@
 # Options: what the owner can switch on and off
 
-**Setup › Options** has 61 switches, in nine groups. They apply to everyone in the company and save
+**Setup › Options** has 63 switches, in nine groups. They apply to everyone in the company and save
 as soon as they're flipped. Each switch also sits in the Setup section it belongs to, so the Rate
 card has the pricing switches, Roles has what crew, leads and dispatch can do, and so on. Only the
 owner can change them.
 
 All of them start on, except **Photos before finishing**, **Office approves new quotes from the crew**,
-**Follow-up texts for quotes**, **Dispatch can give refunds**, **Overnight per diem** and **Sales tax** (it starts on only when a tax % is set). The **Options** row in Setup shows how many are on, and the search box at the top of
+**Follow-up texts for quotes**, **Dispatch can give refunds**, **Overnight per diem**, **Close out jobs** and **Sales tax** (it starts on only when a tax % is set). The **Options** row in Setup shows how many are on, and the search box at the top of
 Setup finds a switch by name.
 
 Switching something off hides it from the screens; it doesn't delete anything. Switched back on,
@@ -54,6 +54,7 @@ or the owner taps **Don't show it on Today**; More › Company has it too until 
 | Customer signs for a bigger crew | More movers than quoted are billed without the customer's signature. On: the customer signs for them and their rate in the customer app, or on the lead's phone before loading (not at Start job), and again when someone joins; the job can't be finished until they do (or the owner waives it). See [PRICING.md](PRICING.md#a-bigger-crew-the-customer-signs-for-it). |
 | Miles back to the shop by GPS | On a mileage move, the miles back come from the quote; the lead can still change them. |
 | Invoices for business customers | No **Bill on an invoice** on quotes. Jobs already billed on an invoice stay that way. See [JOBTYPES.md](JOBTYPES.md#billed-on-an-invoice). |
+| Lock the bill once it's signed | A signed bill isn't locked: the crew lead adds charges, credits and materials until the job is paid, and the office changes a paid bill without saying why. On (Nov 30): once the customer signs the bill at the end of the move, or it's paid, only the office changes it, after giving a reason. See [CLOSEOUT.md](CLOSEOUT.md). |
 
 ## Time clock
 
@@ -119,6 +120,7 @@ The number under a switch (radius, %, $) shows only while the switch is on. See
 | Dispatch can take payments | Dispatch has no payment buttons (*The owner takes payments on this job*); the server refuses dispatch's payments too. |
 | Dispatch can give refunds (starts off) | On: dispatch can refund a card payment from a job's Payments, as the owner can (Nov 22). Off: only the owner; the server refuses dispatch's refunds too. |
 | Dispatch sees revenue | No Revenue screen for dispatch; Today shows what's to schedule instead of what's owed. |
+| Close out jobs (starts off) | On (Nov 30): **Close out** goes through each finished job from the last 60 days, oldest first, to check its bill, signatures, payments, crew hours and margin, then close it out; Today says how many are waiting, and a closed-out job is locked until the office reopens it. See [CLOSEOUT.md](CLOSEOUT.md). |
 
 ## Where it's kept
 

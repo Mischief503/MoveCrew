@@ -200,7 +200,7 @@ const L = (m) => label + ': ' + m;
   const paid = st().jobs.find((j) => j.status === 'paid');
   click('[data-act="more:open"]'); await sleep(5); click('[data-act="more:go"][data-tab="history"]'); await sleep(15);
   click('[data-act="job:open"][data-id="' + paid.id + '"]'); await sleep(20);
-  ok(!$('#sheet [data-act="mp:open"]') && /This job is paid, so materials are locked\./.test(sheet()), L('a paid job has no Add materials'));
+  ok(!$('#sheet [data-act="mp:open"]') && /The customer signed the bill, so it’s locked\. Tap Change the bill on the job, and say why\./.test(sheet()), L('a paid job has no Add materials'));
   click('#sheet [data-act="sheet:close"].btn'); await sleep(10);
 
   ok(A.errors.length === 0, L('no errors (' + A.errors.slice(0, 3).join(' | ') + ')'));
