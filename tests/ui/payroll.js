@@ -3,7 +3,7 @@
 // company's way: split by the crew lead, or "by the hours worked on the job for jobs where someone is added").
 // In the claude.ai copy: Payroll for the owner; the settings; a week's hours with daily and weekly overtime, a job's
 // minimum top-up, time on a job someone joined late; what to check (still clocked in, a long shift, a job not finished,
-// payroll IDs); fixing, adding and taking out a clock punch; tips by hours, evenly, split by the lead (on the job card
+// payroll IDs); fixing, adding and taking out a clock punch (in Hours, from Payroll's checks: batch 23); tips by hours, evenly, split by the lead (on the job card
 // and in Payroll) or left out; commission; the Excel workbook and the CSV; Copy here; the HR switch, and someone whose
 // only side is HR; Reports › Employee hours agreeing.
 const { load, ok, sleep, summary } = require('./lib');
@@ -47,7 +47,7 @@ function unzip(bytes) {
   /* ---------- the owner has Payroll ---------- */
   click('[data-act="more:open"]'); await sleep(5);
   const mrow = $('#more [data-act="more:go"][data-tab="payroll"]');
-  ok(!!mrow && /Payroll/.test(txt(mrow)) && /Hours, overtime and tips for the payroll company/.test(txt(mrow)), L('More › Payroll, for the owner'));
+  ok(!!mrow && /Payroll/.test(txt(mrow)) && /Pay periods, overtime and tips, for the payroll company/.test(txt(mrow)), L('More › Payroll, for the owner'));
   click(mrow); await sleep(25);
   ok(T.ui.tab === 'payroll' && /Payroll settings ?Not set yet/.test(view()) && /Set how often you pay in Payroll settings, below/.test(view()), L('Payroll opens; the settings aren’t set yet, and it says so'));
   ok($('#prSet').open, L('so they open first'));
@@ -116,32 +116,40 @@ function unzip(bytes) {
   ok(R3.lo === addD(dd(3), -7) && R3.people.find((p) => p.name === 'Kim').reg === 26, L('a period starting on Wednesday reaches back to the week’s Thursday before it: ' + R3.lo));
   S().payroll = Object.assign({}, S().payroll, { weekStart: 1, otDayOn: true }); P().per = null; await go();
 
-  /* ---------- fixing a punch ---------- */
+  /* ---------- fixing a punch: in Hours, the one place for it (batch 23, Dec 1: “nothing doubled up”) ---------- */
+  ok(!!$('#prPunch [data-act="pr:hours"]') && !$('#prPunch [data-act="pr:fix"]') && !$('#prPunch input') && /Clock punches\s*\d+ in these days/.test(txt($('#prPunch'))), L('Payroll’s Clock punches: how many, and Hours › to fix them (no second place to fix one)'));
   click($$('#prCheck [data-act="pr:fix"]').find((b) => b.dataset.id === 'e3')); await sleep(15);
-  ok($('#prPunch').open && !!$('#pp_e3 .pred') && $('#pp_e3 [data-prf="inS"]').value === dd(3) + 'T08:00' && $('#pp_e3 [data-prf="outS"]').value === '', L('Fix opens Dee’s punch, clock in 8:00, no clock out'));
-  fire('#pp_e3 [data-prf="outS"]', dd(3) + 'T07:00'); click('[data-act="pr:fixsave"]'); await sleep(10);
-  ok(/Clock out has to be after clock in\./.test(txt($('#prErr'))), L('a clock out before the clock in: said so'));
-  fire('#pp_e3 [data-prf="outS"]', dd(3) + 'T16:00'); click('[data-act="pr:fixsave"]'); await sleep(15);
+  const hd = (d) => $('#hd_' + d);
+  ok(T.ui.tab === 'hours' && T.hrsUi().who === 'Dee' && T.hrsUi().wk === d0 && !!hd(dd(3)) && hd(dd(3)).querySelector('[data-hrf="fixIn"]').value === dd(3) + 'T08:00' && hd(dd(3)).querySelector('[data-hrf="fixOut"]').value === '', L('a check’s Fix opens Dee’s punch in Hours, at that week: clock in 8:00, no clock out'));
+  fire('[data-hrf="fixOut"]', dd(3) + 'T07:00'); click('[data-act="hr:fixgo"]'); await sleep(10);
+  ok(/Clock out has to be after clock in/.test(txt($('#hrErr'))), L('a clock out before the clock in: said so'));
+  fire('[data-hrf="fixOut"]', dd(3) + 'T16:00'); click('[data-act="hr:fixgo"]'); await sleep(15);
   const e3 = st().shifts.find((x) => x.id === 'e3');
-  ok(e3.outAt === at(dd(3), 16) && e3.fixes.length === 1 && e3.fixes[0].outAt === 0 && e3.fixes[0].inAt === at(dd(3), 8) && /Clock punch fixed/.test(toast()), L('saved, keeping who fixed it and what it was'));
-  ok(rowOf('Dee') === 'Dee | 8.00 | — | 8.00 | —' && !/Dee is still clocked in/.test(txt($('#prCheck'))) && /Fixed by Owner|Fixed by/.test(txt($('#pp_e3'))), L('Dee: 8 hours; no longer to check; the punch says it was fixed'));
-  /* ---------- adding one, taking one out ---------- */
-  click('[data-act="pr:add"]'); await sleep(10);
-  fire('[data-pra="who"]', 'Luis'); fire('[data-pra="day"]', dd(4)); fire('[data-pra="tin"]', '09:00'); fire('[data-pra="tout"]', '13:00');
-  click('[data-act="pr:addsave"]'); await sleep(15);
+  ok(e3.outAt === at(dd(3), 16) && e3.fixes.length === 1 && e3.fixes[0].outAt === 0 && e3.fixes[0].inAt === at(dd(3), 8) && /Punch fixed/.test(toast()) && /Fixed, by /.test(txt(hd(dd(3)))), L('saved, keeping who fixed it and what it was, and it says so under the punch'));
+  await go();
+  ok(rowOf('Dee') === 'Dee | 8.00 | — | 8.00 | —' && !/Dee is still clocked in/.test(txt($('#prCheck'))), L('back in Payroll: Dee 8 hours, no longer to check'));
+  /* ---------- adding one, taking one out: in Hours ---------- */
+  click('#prPunch [data-act="pr:hours"]'); await sleep(15);
+  ok(T.ui.tab === 'hours' && !T.hrsUi().who && T.hrsUi().wk === d0 && !!$('#hrsOther option[value="Luis"]') && !$('#hrsOther option[value="Kim"]'), L('Hours ›: the pay period’s week; Luis (no punches that week) under Someone not listed, Kim (in the table) not'));
+  fire('#hrsOther', 'Luis'); await sleep(10);
+  ok(T.hrsUi().who === 'Luis' && /No punches/.test(txt(hd(dd(4)))), L('picking him opens his week'));
+  click('#hd_' + dd(4) + ' [data-act="hr:add"]'); await sleep(10);
+  fire('[data-hrd="tin"]', '09:00'); fire('[data-hrd="tout"]', '13:00'); click('[data-act="hr:addgo"]'); await sleep(15);
   const added = st().shifts.find((x) => x.who === 'Luis');
+  await go();
   ok(added && added.inAt === at(dd(4), 9) && added.outAt === at(dd(4), 13) && added.added && rowOf('Luis') === 'Luis | 6.50 | — | 7.00+0.50 top-up | —', L('a missed shift for Luis on Friday, 9 to 1: his 7 hours: ' + rowOf('Luis')));
-  click('[data-act="pr:add"]'); await sleep(10);
-  fire('[data-pra="who"]', 'Kim'); fire('[data-pra="day"]', dd(4)); fire('[data-pra="tin"]', '10:00'); fire('[data-pra="tout"]', '11:00');
-  click('[data-act="pr:addsave"]'); await sleep(10);
-  ok(/That overlaps Kim’s shift on/.test(txt($('#prErr2'))), L('one on top of another shift: said so'));
-  click('[data-act="pr:addno"]'); await sleep(5);
-  click($$('#prPunch [data-act="pr:fix"]').find((b) => b.dataset.id === 'k4')); await sleep(10);
-  click('#pp_k4 [data-act="pr:void"]'); await sleep(10);
-  ok(/Tap again to take it out/.test(txt($('#pp_k4'))), L('taking a shift out asks once more'));
-  click('#pp_k4 [data-act="pr:void"]'); await sleep(15);
+  click('#prPunch [data-act="pr:hours"]'); await sleep(10); click('[data-act="hr:who"][data-who="Kim"]'); await sleep(10);
+  click('#hd_' + dd(4) + ' [data-act="hr:add"]'); await sleep(10);
+  fire('[data-hrd="tin"]', '10:00'); fire('[data-hrd="tout"]', '11:00'); click('[data-act="hr:addgo"]'); await sleep(10);
+  ok(/That overlaps Kim’s punch on/.test(txt($('#hrErr'))), L('one on top of another punch: said so'));
+  click('[data-act="hr:addno"]'); await sleep(5);
+  click('[data-act="hr:fix"][data-id="k4"]'); await sleep(10);
+  click('[data-act="hr:void"][data-id="k4"]'); await sleep(10);
+  ok(/Tap again to take it out/.test(txt(hd(dd(4)))), L('taking a punch out asks once more'));
+  click('[data-act="hr:void"][data-id="k4"]'); await sleep(15);
   const k4 = st().shifts.find((x) => x.id === 'k4');
-  ok(k4 && k4.void && k4.void.by && /^Kim ?ID K-1 \| 32\.00 \| 8\.00 \|/.test(rowOf('Kim')) && !$('#pp_k4'), L('Kim’s Friday is out of the hours (kept, marked): 32 and 8'));
+  await go();
+  ok(k4 && k4.void && k4.void.by && /^Kim ?ID K-1 \| 32\.00 \| 8\.00 \|/.test(rowOf('Kim')), L('Kim’s Friday is out of the hours (kept, marked): 32 and 8'));
   ok(T.shiftMs(k4) === 0 && T.paidToday('Kim') === T.paidToday('Kim'), L('it counts for nothing anywhere'));
 
   /* ---------- payroll IDs ---------- */
@@ -228,7 +236,7 @@ function unzip(bytes) {
   T.ui.from = d0; T.ui.to = dd(6); T.ui.tab = 'reports'; T.render(); await sleep(20);
   const rr = $$('#hoursCard table.tbl tr').map((r) => Array.from(r.cells).map(txt));
   const andre = rr.find((c) => /^Andre/.test(c[0]) || /^Andre/.test(c[0] || '')) || [];
-  ok(andre[2] === '2.0' && andre[3] === '+1.0' && andre[4] === '3.0' && !!$('#hoursCard [data-act="tab"][data-tab="payroll"]'), L('Reports › Employee hours: Andre’s own 2 hours and his own top-up, and a way to Payroll: ' + andre.join(' | ')));
+  ok(andre[2] === '2.0' && andre[3] === '+1.0' && andre[4] === '3.0' && !!$('#hoursCard [data-act="tab"][data-tab="payroll"]') && !!$('#hoursCard [data-act="tab"][data-tab="hours"]') && !$('#hoursCard [data-act="clk:mgr"]'), L('Reports › Employee hours: Andre’s own 2 hours and his own top-up, a way to Payroll, and to Hours (who’s on the clock is there, not here too): ' + andre.join(' | ')));
   const kimR = rr.find((c) => /^Kim/.test(c[0])) || [];
   ok(kimR[1] === '40.0', L('Kim’s clock there leaves out the shift taken out: ' + kimR[1]));
 

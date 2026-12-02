@@ -665,7 +665,8 @@ fieldset.lockfs{border:0;padding:0;margin:0;min-width:0}
 .badt{color:var(--bad)}.warnt{color:var(--warn)}.dim{color:var(--muted)}
 .hrs-tbl th,.hrs-tbl td{padding:6px 5px}.hrs-tbl td:nth-child(n+3),.hrs-tbl th:nth-child(n+3){font-size:13px}.hrs-tbl th.today{text-decoration:underline}.hrs-tbl td.ot{color:var(--warn);font-weight:600}.hrs-tbl td:first-child{white-space:nowrap}
 .hrs-day{padding:10px 0;border-top:var(--bw) solid var(--line)}.hrs-day h3{font-size:16px;margin:0}.hrs-day.today h3::after{content:' · today';font-weight:400;color:var(--muted)}
-.hrs-punch{padding:4px 0}.hrs-fix{color:var(--muted)}.hrs-acts{margin-top:6px;flex-wrap:wrap;gap:8px}.hrs-nav{margin:0 0 10px;flex-wrap:wrap;gap:8px}.hrs-arr{min-width:40px}
+.hrs-punch{padding:4px 0}.hrs-fix{color:var(--muted)}.hrs-acts{margin-top:6px;flex-wrap:wrap;gap:8px}.hrs-nav{margin:0 0 10px;flex-wrap:wrap;gap:8px}.hrs-other{margin-top:10px;gap:8px;flex-wrap:wrap;align-items:center}.hrs-other label{font-size:13px;color:var(--muted)}.hrs-other select{flex:1 1 160px;min-width:0;min-height:42px;border:var(--bw) solid var(--line);border-radius:var(--r2);background:var(--field);color:var(--text);padding:6px 10px;font-size:16px}
+.hrs-arr{min-width:40px}
 .wqsms{display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px;font-size:14px;line-height:1.45;font-weight:400}
 .wqsms input{width:22px;height:22px;flex:none;margin-top:2px}.wqsms a{color:inherit;text-decoration:underline}
 .wqdoc h2{font-size:17px;margin:18px 0 4px}.wqdoc p{margin:0 0 8px;line-height:1.5}
@@ -1182,7 +1183,6 @@ body.wkon .toast{z-index:77}
 .prnav{display:flex;align-items:center;gap:10px}
 .prnav .btn{min-width:44px;font-size:18px;line-height:1}
 .prt{flex:1;min-width:0;text-align:center}
-.prprow{display:flex;align-items:center;gap:10px}.prprow>span{flex:1;min-width:0}.prprow>.btn{flex:none}
 .prgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.prgrid>*{min-width:0}.prgrid input,.prgrid select{width:100%}
 @media (max-width:560px){.prgrid{grid-template-columns:1fr}}
 .prwarn{color:var(--due)}
@@ -1204,8 +1204,6 @@ table.prday td,table.prday th{padding-left:8px}
 .prcopy{width:100%;margin-top:8px;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--field);color:var(--text)}
 .prtip{padding:8px 0;border-top:1px solid var(--line2)}.prtip:first-of-type{border-top:0}
 .prtip small{color:var(--muted)}
-.prpunch{padding:8px 0;border-top:1px solid var(--line2)}.prpunch:first-child{border-top:0}
-.prpunch small{color:var(--muted)}
 .pred{margin-top:8px;padding:10px 12px;border:var(--bw) solid var(--line);border-radius:var(--r2);background:var(--bg)}
 .prsub{display:block;font-weight:400;color:var(--muted);margin-top:1px}
 .prseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:12px;margin-bottom:8px;width:100%}
@@ -2147,14 +2145,14 @@ var toastT,undoFn=null;
 function toast(msg){var t=$('#toast');undoFn=null;t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},2600)}
 // The Windows app downloads a new version in the background (windows/main.js); this bar offers to
 // restart into it. Later hides it, and the new version goes in the next time MoveCrew is closed.
-var desk={upd:'',later:''};
+var appUpd={ver:'',later:''};   // not desk: that's the call center's Companies screen
 function deskUpdBar(){
   var b=$('#updBar');if(!b)return;
-  var show=!!desk.upd&&desk.later!==desk.upd;
+  var show=!!appUpd.ver&&appUpd.later!==appUpd.ver;
   b.innerHTML=show?'<span class="grow"><b>A new version of MoveCrew is ready.</b> Restart to use it, or it goes in the next time MoveCrew is closed.</span><button class="btn sm primary" data-act="app:restart">Restart now</button><button class="btn sm" data-act="app:later">Later</button>':'';
   b.hidden=!show;
 }
-if(window.tallyDesktop&&typeof window.tallyDesktop.onUpdate==='function'){try{window.tallyDesktop.onUpdate(function(u){desk.upd=String((u&&u.version)||'new');deskUpdBar()})}catch(e){}}
+if(window.tallyDesktop&&typeof window.tallyDesktop.onUpdate==='function'){try{window.tallyDesktop.onUpdate(function(u){appUpd.ver=String((u&&u.version)||'new');deskUpdBar()})}catch(e){}}
 // a toast with an Undo button, for things taken out by mistake; it stays up a little longer
 function toastUndo(msg,fn){var t=$('#toast');undoFn=fn;t.innerHTML='<span>'+esc(msg)+'</span><button class="tundo" data-act="toast:undo">Undo</button>';t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true;undoFn=null},6000)}
 // take an entry out of a Setup list, with Undo putting it back where it was
@@ -5400,7 +5398,7 @@ function renderToday(){
   var dueToday=state.jobs.filter(function(j){return j.status==='done'}).reduce(function(a,j){return a+balOf(j)},0);
   var pulse='<div class="pulse">'+
     '<button data-act="tab" data-tab="dispatch"><b>'+today.length+'</b><span>job'+(today.length===1?'':'s')+' today</span></button>'+
-    (opt('clock')?'<button data-act="tab" data-tab="'+(role==='owner'?'reports" data-to="hoursCard':'dispatch')+'"><b>'+onClock.length+'</b><span>on the clock</span></button>'
+    (opt('clock')?'<button data-act="tab" data-tab="'+(canHR()?'hours':'dispatch')+'"><b>'+onClock.length+'</b><span>on the clock</span></button>'
       :'<button data-act="tab" data-tab="dispatch"><b>'+live.length+'</b><span>running now</span></button>')+
     (role==='owner'||opt('dispatchMoney')?'<button class="'+(dueToday>0?'due':'paid')+'" data-act="tab" data-tab="jobs" data-f="done"><b>'+money(dueToday)+'</b><span>still owed</span></button>'
       :'<button data-act="tab" data-tab="dispatch"><b>'+state.jobs.filter(needsSched).length+'</b><span>to schedule</span></button>')+'</div>';
@@ -5508,14 +5506,17 @@ function renderMore(){
   }
   // a list in three groups (Work, Company, You), with Truck down set apart at the bottom
   var row=function(act,attrs,ic,title,sub,cls){return '<button class="navrow'+(cls?' '+cls:'')+'" data-act="'+act+'"'+(attrs||'')+'><span class="ic">'+ic+'</span><span class="tx"><b>'+esc(title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><span class="go">›</span></button>'};
-  var go=function(tab,title,sub){return row('more:go',' data-tab="'+tab+'"',ICON[tab]||ICON.more,title,sub)};
+  // on a computer the side list already has every screen, so More leaves those out (batch 23: Richie, Dec 1, "nothing
+  // doubled up"); New quote is the round + button on a phone, and the side list's on a computer
+  var side=window.innerWidth>=900?allowedTabs(role).map(function(t){return t.id}):[];
+  var go=function(tab,title,sub){return side.indexOf(tab)>=0?'':row('more:go',' data-tab="'+tab+'"',ICON[tab]||ICON.more,title,sub)};
   var grp=function(label,rows){rows=rows.filter(Boolean);return rows.length?'<div class="glabel">'+esc(label)+'</div><div class="navlist">'+rows.join('')+'</div>':''};
   var tabs=allowedTabs(role).map(function(t){return t.id});
-  var work=office?[go('quote','New quote','Build and book a move'),go('history','Job history','Paid and lost jobs'),tabs.indexOf('storage')>=0?go('storage','Storage','The units free and taken, who’s paid and who owes'):'',
+  var work=office?[go('history','Job history','Paid and lost jobs'),tabs.indexOf('storage')>=0?go('storage','Storage','The units free and taken, who’s paid and who owes'):'',
       tabs.indexOf('reports')>=0?go('reports',role==='dispatch'?'Revenue':'Reports','Money, hours and accuracy'):'']
     :[];   // the crew's past jobs are in Jobs › History
+  if(tabs.indexOf('payroll')>=0&&!hrOnly())work.push(go('payroll','Payroll','Pay periods, overtime and tips, for the payroll company'));
   if(tabs.indexOf('hours')>=0&&!hrOnly())work.push(go('hours','Hours',hrsSub()));
-  if(tabs.indexOf('payroll')>=0&&!hrOnly())work.push(go('payroll','Payroll','Hours, overtime and tips for the payroll company'));
   if(office&&opt('closeOut')){var coN=coQueue().length;work.push(go('closeout','Close out',coN?coN+' finished job'+(coN===1?'':'s')+' to check':'All caught up'))}
   if(office)work.push(go('crew','Field view','Work a job the way the crew sees it'));
   var gmc=role==='owner'?guideCount():null;
@@ -5971,7 +5972,7 @@ function renderSheet(){
   // who takes payments follows Options (Dispatch can take payments; the ways to pay)
   var coll=canCollect(),recOk=coll&&opt('payCash');
   var payHtml='<div class="sec" data-meta="'+money(paid)+' paid"><h3>Payments</h3><table class="lines">'+pays+'</table>'+refundFormHtml(j)+
-     (coll?'<button class="btn" style="margin-top:8px;width:100%" data-act="flow:open" data-id="'+j.id+'" data-who="Office">'+(['lead','quoted','booked'].indexOf(j.status)>=0?'Take a payment':pend.length?'Sign forms and collect payment':'Collect payment')+'</button>'+(opt('payLink')?officeLinkHtml(j):'')
+     (coll?(na&&na.act==='flow:open'?'':'<button class="btn" style="margin-top:8px;width:100%" data-act="flow:open" data-id="'+j.id+'" data-who="Office">'+(['lead','quoted','booked'].indexOf(j.status)>=0?'Take a payment':pend.length?'Sign forms and collect payment':'Collect payment')+'</button>')+(opt('payLink')?officeLinkHtml(j):'')
        :'<p class="hint">The owner takes payments on this job.</p>')+
      (recOk?'<h3 style="margin:16px 0 6px;font-size:16px">Record a deposit, cash or check</h3>'+
      (payLocked(j)?'<p class="hint">Forms must be signed before payment on a job that has started.</p>':'')+
@@ -8226,7 +8227,7 @@ function renderDeskRes(){
   var fb=$('#dkFind');if(fb){fb.disabled=!!D.busy;fb.textContent=D.busy?'Finding…':'Find companies'}
   var waiting=deskHosted()&&desk.busy&&!cos.length;
   el.innerHTML='<div class="card dkmapcard"><div id="dkMap" class="dkmap"></div>'+(window.TALLY_ARTIFACT?'<p class="hint dkcap">The phone app shows a street map here. This shows how far each company is.</p>':'')+'</div>'+
-    '<div class="secline"><h2>'+(D.geo?'Nearest first':'Companies')+'</h2><small>'+(waiting?'Loading…':rows.length)+'</small></div>'+
+    '<div class="secline"><h2>'+(D.geo?'Nearest first':'By name')+'</h2><small>'+(waiting?'Loading…':rows.length)+'</small></div>'+
     (rows.length?rows.map(deskCard).join(''):(waiting?'':'<div class="card empty"><h3>No companies yet</h3><p>'+esc(desk.err||'MoveCrew admin switches the call center on for each company that buys it.')+'</p></div>'));
   deskMapDraw();
 }
@@ -8404,7 +8405,8 @@ function crewKit(me){
     var bq=j.quote||{},bk=backApplies(j)?'<p class="hint" style="margin:8px 0 0">'+(j.back?(bq.kind==='mileage'?'Miles: '+fmtMi(num(j.back.soFar))+(j.back.odoEnd!=null?' on the odometer':' so far')+' + '+fmtMi(num(j.back.mi))+' back to the shop '+(BACK_HOW[j.back.src]||'typed in'):'Drive back to the shop: '+(num(j.back.mins)>0?fmtDur(num(j.back.mins)*60000):'none'))+' ('+esc(j.back.by||'')+')'+(closed?'':' <button class="btn sm ghost" data-act="back:open" data-id="'+j.id+'" data-who="'+esc(me)+'">Change</button>')
       :(bq.kind==='mileage'?'The miles back to the shop go':'The drive back to the shop goes')+' on the bill when you bill out.')+'</p>':'';
     var charge=canCharge()&&!closed?'<div class="grid2 stack" style="margin-top:8px">'+fld('Add a charge or credit','<input id="ce_l_'+j.id+'" placeholder="Stairs, parking, damage credit">','span2')+fld('Amount','<input id="ce_a_'+j.id+'" data-money="1" type="text" inputmode="numeric" autocomplete="off" placeholder="0.00">')+fld('Type','<select id="ce_t_'+j.id+'"><option value="charge">Charge</option><option value="credit">Credit</option></select>')+'</div><button class="btn" style="margin-top:6px" data-act="cr:charge" data-id="'+j.id+'">Add to bill</button>':'';
-    var act=!(bal>0||pend.length)?''
+    // a finished job's button (or the office-collects line) is the card's main one, above, so not again here
+    var act=j.status==='done'||!(bal>0||pend.length)?''
       :coll?'<button class="btn primary big" data-act="flow:open" data-id="'+j.id+'" data-who="'+esc(me)+'">'+(pend.length?'Sign forms and collect payment':'Collect payment')+'</button>'
       :pend.length?'<button class="btn primary big" data-act="flow:open" data-id="'+j.id+'" data-who="'+esc(me)+'">Get signatures</button>'
       :'<p class="hint">'+esc(invoiceJob(j)?invLine(j):'The office collects the payment.')+'</p>';
@@ -8683,18 +8685,21 @@ function renderReports(){
   }
   var shifts=state.shifts.filter(function(x){return !x.void&&inR(iso(new Date(x.inAt)))});
   var byWho={};
-  shifts.forEach(function(x){var h=shiftMs(x)/36e5,r=byWho[x.who]||(byWho[x.who]={tot:0,act:{},late:0});r.tot+=h;r.act[x.activity]=(r.act[x.activity]||0)+h;if(x.late)r.late++});
+  // a punch left on from an earlier day counts nothing until it's fixed, as in Payroll and Hours (punchMs)
+  shifts.forEach(function(x){var h=punchMs(x)/36e5,r=byWho[x.who]||(byWho[x.who]={tot:0,act:{},late:0});r.tot+=h;r.act[x.activity]=(r.act[x.activity]||0)+h;if(x.late)r.late++});
   var jobHrs={},topHrs={},dayClock={},dayJob={},dayTop={};
-  shifts.forEach(function(x){var k=x.who+'|'+iso(new Date(x.inAt));dayClock[k]=(dayClock[k]||0)+shiftMs(x)/36e5});
+  shifts.forEach(function(x){var k=x.who+'|'+iso(new Date(x.inAt));dayClock[k]=(dayClock[k]||0)+punchMs(x)/36e5});
   finished.forEach(function(j){if(!(j.actualHours>0)||j.test)return;var dy=payJobDay(j),min=jobMinPaid(j);
     crewOf(j).forEach(function(n){var k=n+'|'+dy,jh=hr2(jobOwnMs(j,n)/36e5),tu=Math.max(0,hr2(min-jh));jobHrs[n]=(jobHrs[n]||0)+jh;topHrs[n]=(topHrs[n]||0)+tu;dayJob[k]=(dayJob[k]||0)+jh;dayTop[k]=(dayTop[k]||0)+tu})});
   /* pay hours: clock time for the day (or job time if they didn't use the clock), plus any minimum top-ups */
   var payHrs={};Object.keys(dayClock).concat(Object.keys(dayJob)).forEach(function(k){if(payHrs['~'+k])return;payHrs['~'+k]=1;var who=k.split('|')[0];payHrs[who]=(payHrs[who]||0)+((dayClock[k]||0)>0?dayClock[k]:(dayJob[k]||0))+(dayTop[k]||0)});
   var names={};Object.keys(byWho).forEach(function(k){names[k]=1});Object.keys(jobHrs).forEach(function(k){names[k]=1});
   var tsRows=Object.keys(names).sort().map(function(n){var r=byWho[n]||{tot:0,act:{},late:0};return '<tr><td>'+esc(n)+(isLead(n)?' <small>(lead)</small>':'')+'<br><small>'+(Object.keys(r.act).map(function(a){return esc(a)+' '+r.act[a].toFixed(1)}).join(' · ')||'No clock time')+'</small></td><td class="n">'+r.tot.toFixed(1)+'</td><td class="n">'+(jobHrs[n]||0).toFixed(1)+'</td><td class="n">'+((topHrs[n]||0)>0?'+'+topHrs[n].toFixed(1):'—')+'</td><td class="n"><b>'+(payHrs[n]||0).toFixed(1)+'</b></td><td class="n">'+r.late+'</td></tr>'}).join('');
-  var live=state.shifts.filter(function(x){return !x.outAt&&!x.void}).map(function(x){var jn=jobNow(x.who);return '<div class="who"><span><b>'+esc(x.who)+'</b> · '+esc(x.activity)+(onBreak(x)?' · <span style="color:var(--warn)">on break</span>':'')+(jn?' · on '+esc(jn.d.name||'a job'):'')+'<br><small>Since '+fmtClock(x.inAt)+', '+fmtHM(shiftMs(x))+' paid</small></span><button class="btn sm" data-act="clk:mgr" data-id="'+x.id+'">Clock out</button></div>'}).join('');
+  // who's on the clock, and clocking someone out, are in Hours (batch 23: Richie, Dec 1, "nothing doubled up"); here, how many
+  var nOn=hrsOpen().length,nSt=hrsStale().length;
   var lates=shifts.filter(function(x){return x.late}).sort(function(a,b){return b.inAt-a.inAt}).slice(0,15).map(function(x){return '<div class="who" style="display:block"><b>'+esc(x.who)+'</b> · '+esc(fmtDate(iso(new Date(x.inAt))))+' · '+x.late+' min after last job<br><small>'+esc(x.note||'No note')+'</small></div>'}).join('');
-  var hoursHtml='<section class="card" id="hoursCard"><h2>Employee hours</h2>'+(canHR()?'<div class="row between prgo"><span class="sub">For a pay period, with overtime, tips and the file for your payroll company:</span><button class="btn sm" data-act="tab" data-tab="payroll">Payroll ›</button></div>':'')+(live?'<h3 style="margin-bottom:4px">On the clock now</h3>'+live:'<p class="hint">Nobody is clocked in.</p>')+
+  var hoursHtml='<section class="card" id="hoursCard"><h2>Employee hours</h2>'+(canHR()?'<div class="row between prgo"><span class="sub">For a pay period, with overtime, tips and the file for your payroll company:</span><button class="btn sm" data-act="tab" data-tab="payroll">Payroll ›</button></div>'+
+      '<div class="row between prgo"><span class="sub">'+esc(nOn?(nOn===1?'1 person is':nOn+' people are')+' on the clock now'+(nSt?' ('+nSt+' from an earlier day)':'')+'. To clock someone out or fix a day:':'Nobody is on the clock now. Each week’s hours, and fixing a day:')+'</span><button class="btn sm" data-act="tab" data-tab="hours">Hours ›</button></div>':'')+
     '<h3 style="margin:14px 0 4px">Clock, job and pay hours</h3>'+(tsRows?'<div class="tblwrap" tabindex="0" role="region" aria-label="Clock, job and pay hours"><table class="tbl"><tr><th>Employee</th><th class="n">Clock</th><th class="n">On jobs</th><th class="n">Min. top-up</th><th class="n">Pay hours</th><th class="n">Late notes</th></tr>'+tsRows+'</table></div><p class="hint">Clock is the time clock, breaks not counted. On jobs is each person’s time on the jobs they worked (from Start job, or their clock-in after it, to the finish or their clock-out). '+(S.payMin===false?'Short jobs are paid as worked (Setup › Time clock).':'When a job runs shorter than the minimum, the top-up pays the rest, so a 1-hour job on a '+S.minHours+'-hour minimum pays '+S.minHours+'. Pay hours is the day’s clock time (or job time, on days they didn’t use the clock) plus top-ups.')+'</p>':'<p class="hint">No shifts or timed jobs in this range.</p>')+
     (lates?'<h3 style="margin:14px 0 4px">Late clock-outs</h3>'+lates:'')+'</section>';
   var rev=meas.reduce(function(a,j){return a+paidOf(j)},0),lab=meas.reduce(function(a,j){return a+j.quote.crew*payHoursFor(j)*S.crewCost},0);
@@ -9013,8 +9018,9 @@ function setListHtml(secs){
    hours past the week's limit. The top-up is paid at the regular rate and isn't time worked, so it never makes overtime.
    HR who aren't the office read a period's jobs and the profiles' payroll details through payroll_jobs and
    payroll_people, and save through hr_payroll_set, hr_tip_split and hr_payroll_id (supabase-payroll.sql), which check
-   they have HR. Clock punches are fixed in place (each fix keeps who and what it was); a wrong one is voided, not
-   deleted, so the record stays. ---------- */
+   they have HR. Clock punches are fixed in Hours (batch 23: one place for it): Payroll's checks open the punch there,
+   and Payroll counts the fixed times. Each fix keeps who and what it was; a wrong one is voided, not deleted, so the
+   record stays. ---------- */
 var PAY_FREQ=[['weekly','Weekly'],['biweekly','Every 2 weeks'],['semimonthly','Twice a month'],['monthly','Monthly']];
 var PAY_TIPS=[
   ['hours','By hours on the job','Each mover’s share follows their time on the job: even, unless someone joined late or left early.'],
@@ -9064,7 +9070,7 @@ function hrOnly(){var r=state.ui.role,n=viewerName();return (r==='crew'||r==='le
 // where the numbers come from: the office reads every job and the owner every profile; other HR ask the database
 function payAllJobs(){return sync.mode!=='shared'||['owner','dispatch'].indexOf(sync.identity.role)>=0}
 function payAllPeople(){return sync.mode!=='shared'||!!sync.isOwner}
-function payUi(){return ui.pay||(ui.pay={per:null,ck:'',jobs:null,jl:'',jerr:'',ppl:null,pl:false,perr:'',edit:'',fix:null,add:null,ids:null,cd:null,busy:'',err:'',cfgErr:'',idErr:'',armed:'',copy:'',open:{},R:null})}
+function payUi(){return ui.pay||(ui.pay={per:null,ck:'',jobs:null,jl:'',jerr:'',ppl:null,pl:false,perr:'',ids:null,cd:null,busy:'',err:'',cfgErr:'',idErr:'',copy:'',open:{},R:null})}
 function payRange(p,c){return {lo:wkStartOf(p.from,c),hi:p.to}}
 function payErrW(e){
   var m=String((e&&(e.message||e.details||e.hint||e.code))||'');
@@ -9284,7 +9290,8 @@ function payTipsCard(R){
    and out, or take it out), Add or take off time (the day's last punch's clock out moves, and why) and Add a shift.
    Every change stays on the punch (x.fixes: by, at, the times before, why) and shows under it; Payroll and Reports
    count the fixed times. A punch left on from an earlier day counts nothing until it's fixed (punchStale), and Today
-   says so. ui.hrs: {wk, who, out, outV, outWhy, fix, fixIn, fixOut, fixWhy, adj {who, day, sign, h, m, why}, add {who,
+   says so. Payroll's checks open a punch here (hrsGoPunch; batch 23: Hours is the one place punches are fixed), and
+   someone with no punches that week is picked under the week (Someone not listed). ui.hrs: {wk, who, out, outV, outWhy, fix, fixIn, fixOut, fixWhy, adj {who, day, sign, h, m, why}, add {who,
    day, tin, tout, act, why}, armed, err}. */
 function hrsUi(){return ui.hrs||(ui.hrs={wk:'',who:'',out:'',outV:'',outWhy:'',fix:'',fixIn:'',fixOut:'',fixWhy:'',adj:null,add:null,armed:'',err:''})}
 function hrsBy(){return viewerName()||(state.ui.role==='owner'?'Owner':'HR')}
@@ -9318,8 +9325,16 @@ function hrsNowHtml(){
       (H.out===x.id?'':'<button class="btn sm" data-act="hr:out" data-id="'+esc(x.id)+'">Clock out</button>')+'</div>'+(H.out===x.id?hrsOutHtml(x):'')+'</div>'}).join('');
   return '<section class="card" id="hrsNow"><h2>On the clock now</h2>'+(rows||'<p class="hint" style="margin:0">Nobody is clocked in.</p>')+'</section>';
 }
+// a punch from Payroll's checks: its week, that person, and the punch open to fix (today's, still on: to clock out)
+function hrsGoPunch(id){
+  var x=shiftById(id);if(!x||!canHR())return;
+  var H=hrsUi();H.wk=wkStartOf(punchDay(x),payCfg());H.who=x.who;H.adj=H.add=null;H.err='';H.armed='';H.outV='';H.outWhy='';H.fixIn='';H.fixOut='';H.fixWhy='';
+  if(!x.outAt&&!punchStale(x)){H.out=x.id;H.fix=''}else{H.fix=x.id;H.out=''}
+  ui.tab='hours';ui.armed='';render();
+  var el=$('#hd_'+punchDay(x));if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'center'})}catch(e){}
+}
 function hrsWeekHtml(){
-  var days=hrsWeek(),t=todayISO(),c=payCfg(),ppl=hrsPeople(days);
+  var days=hrsWeek(),t=todayISO(),c=payCfg(),ppl=hrsPeople(days),others=payNames().filter(function(n){return ppl.indexOf(n)<0});
   var head='<tr><th>Employee</th><th class="n">Week</th>'+days.map(function(d){var dd=parseISO(d);return '<th class="n'+(d===t?' today':'')+'">'+esc(dd.toLocaleDateString('en-US',{weekday:'short'}))+'<br><small>'+dd.getDate()+'</small></th>'}).join('')+'</tr>';
   var rows=ppl.map(function(n){var tot=0,stale=false;
     var cells=days.map(function(d){var ms=hrsDayMs(n,d),P=hrsPunches(n,d),bad=P.some(punchStale),ot=c.otDayOn&&ms>c.otDay*36e5;tot+=ms;if(bad)stale=true;
@@ -9329,7 +9344,9 @@ function hrsWeekHtml(){
   return '<section class="card" id="hrsWeek"><div class="row between"><h2 style="margin:0">'+esc(hrsWeekWords(days))+'</h2><div class="row"><button class="btn sm hrs-arr" data-act="hr:wk" data-d="-7" aria-label="The week before">‹</button>'+
       (days[0]>t||days[6]<t?'<button class="btn sm" data-act="hr:wk" data-d="0">This week</button>':'')+'<button class="btn sm hrs-arr" data-act="hr:wk" data-d="7" aria-label="The week after"'+(days[6]>=t?' disabled':'')+'>›</button></div></div>'+
     '<p class="hint">Hours on the time clock, each day by when they clocked in, less breaks; '+esc(otWords(c))+'. Tap a name to see their punches and fix a day.</p>'+
-    (ppl.length?'<div class="tblwrap" tabindex="0" role="region" aria-label="Hours this week"><table class="tbl hrs-tbl">'+head+rows+'</table></div>':'<p class="hint">No one used the time clock this week.</p>')+'</section>';
+    (ppl.length?'<div class="tblwrap" tabindex="0" role="region" aria-label="Hours this week"><table class="tbl hrs-tbl">'+head+rows+'</table></div>':'<p class="hint">No one used the time clock this week.</p>')+
+    // someone with no punches that week (forgot to clock in, all week): their week, to add a shift
+    (others.length?'<div class="row hrs-other"><label for="hrsOther">Someone not listed? To add a shift:</label><select id="hrsOther" data-hrp="1"><option value="">Pick someone</option>'+others.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select></div>':'')+'</section>';
 }
 function hrsFixHtml(x){
   var H=hrsUi(),arm=H.armed==='void:'+x.id;
@@ -9436,39 +9453,18 @@ function punchLine(x){
   var bk=brkMs(x,x.inAt,x.outAt||Date.now()),nx=x.outAt&&iso(new Date(x.outAt))!==iso(new Date(x.inAt));
   return fmtClock(x.inAt)+' – '+(x.outAt?fmtClock(x.outAt)+(nx?' the next day':''):'still on')+' · '+(punchStale(x)?'not counted until it’s fixed':fmtHM(shiftMs(x))+(bk>0?' (break '+fmtDur(bk)+')':''))+(x.activity?' · '+x.activity:'');
 }
+// the clock punches in these days: fixed in Hours (batch 23: Richie, Dec 1, "nothing doubled up"), counted here
 function payPunchCard(R){
-  var P=payUi(),list=R.shifts.concat(R.open.filter(function(x){return R.shifts.indexOf(x)<0})).sort(function(a,b){return a.who.localeCompare(b.who)||a.inAt-b.inAt});
-  var open=ui.open['pr:punch'];if(open===undefined||P.edit||P.add)open=!!(open||P.edit||P.add);
-  var rows=list.map(function(x){var ed=P.edit===x.id,fx=(x.fixes||[]).slice(-1)[0];
-    return '<div class="prpunch'+(ed?' on':'')+'" id="pp_'+esc(x.id)+'"><div class="prprow"><span><b>'+esc(x.who)+'</b> · '+esc(dayOfTs(x.inAt))+'<br><small>'+esc(punchLine(x))+'</small>'+
-      (fx?'<br><small>Fixed by '+esc(fx.by||'HR')+', '+esc(fmtStamp(fx.at))+'</small>':'')+(x.added?'<br><small>Added by '+esc(x.added.by||'HR')+'</small>':'')+(x.late?'<br><small>Late clock-out: '+esc(x.note||'no note')+'</small>':'')+'</span>'+
-      (ed?'':'<button class="btn sm" data-act="pr:fix" data-id="'+esc(x.id)+'">Fix</button>')+'</div>'+(ed?payFixHtml(x):'')+'</div>'}).join('');
-  return '<details class="card acc" data-k="pr:punch" id="prPunch"'+(open?' open':'')+'><summary><span>Clock punches<small class="prsub">'+list.length+' in these days'+(R.open.length?', '+R.open.length+' still on':'')+'</small></span></summary><div class="acc-body">'+
-    (rows||'<p class="hint">No one used the time clock in these days.</p>')+(P.add?payAddHtml():'<button class="btn sm" data-act="pr:add" style="margin-top:10px">Add a missed shift</button>')+'</div></details>';
+  var n=R.shifts.concat(R.open.filter(function(x){return R.shifts.indexOf(x)<0})).length;
+  return '<section class="card" id="prPunch"><div class="row between prgo" style="margin:0"><span><b>Clock punches</b><small class="prsub">'+(n?n+' in these days'+(R.open.length?', '+R.open.length+' still on':''):'No one used the time clock in these days')+'</small></span>'+
+    '<button class="btn sm" data-act="pr:hours">Hours ›</button></div><p class="hint" style="margin:6px 0 0">To fix a punch, take one out or add a missed shift, go to Hours. Payroll counts the fixed times.</p></section>';
 }
 function dtl(ts){var d=new Date(ts);return iso(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function dtlParse(s){var m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]).getTime():0}
 function payErrP(id,m){return '<p class="hint err" id="'+id+'" role="alert"'+(m?'':' hidden')+'>'+esc(m||'')+'</p>'}
 function actOpts(cur){var a=(state.settings.activities||[]).slice();if(cur&&a.indexOf(cur)<0)a.unshift(cur);return a.map(function(x){return '<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
-function payFixHtml(x){
-  var P=payUi(),f=P.fix&&P.fix.id===x.id?P.fix:(P.fix={id:x.id,inS:dtl(x.inAt),outS:x.outAt?dtl(x.outAt):'',act:x.activity||''}),arm=P.armed==='void:'+x.id;
-  return '<div class="pred"><div class="prgrid">'+fld('Clock in','<input type="datetime-local" data-prf="inS" value="'+esc(f.inS)+'">')+fld('Clock out','<input type="datetime-local" data-prf="outS" value="'+esc(f.outS)+'">')+
-    ((state.settings.activities||[]).length>1?fld('For','<select data-prf="act">'+actOpts(f.act)+'</select>'):'')+'</div>'+
-    ((x.breaks||[]).length?'<p class="hint">Breaks inside these times stay unpaid.</p>':'')+
-    '<div class="row" style="margin-top:8px"><button class="btn primary sm" data-act="pr:fixsave" data-id="'+esc(x.id)+'">Save</button><button class="btn sm" data-act="pr:fixno">Cancel</button>'+
-    '<button class="btn sm '+(arm?'danger':'ghost')+'" data-act="pr:void" data-id="'+esc(x.id)+'">'+(arm?'Tap again to take it out':'Take this shift out')+'</button></div>'+payErrP('prErr',P.err)+'</div>';
-}
+// everyone who can be on the clock: the directory, and HR who aren't in it (Hours' Someone not listed)
 function payNames(){var S=state.settings,out=[];directory().forEach(function(d){out.push(d.name)});(S.hr||[]).forEach(function(n){if(out.indexOf(n)<0)out.push(n)});return out.sort(function(a,b){return a.localeCompare(b)})}
-function payAddHtml(){
-  var P=payUi(),A=P.add;
-  return '<div class="pred" style="margin-top:10px"><h3 class="cm-h3" style="margin-top:4px">Add a missed shift</h3><div class="prgrid">'+
-    fld('Who','<select data-pra="who"><option value="">Pick someone</option>'+payNames().map(function(n){return '<option'+(n===A.who?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>')+
-    fld('Day','<input type="date" data-pra="day" max="'+todayISO()+'" value="'+esc(A.day||'')+'">')+
-    fld('Clock in','<input type="time" data-pra="tin" value="'+esc(A.tin||'')+'">')+fld('Clock out','<input type="time" data-pra="tout" value="'+esc(A.tout||'')+'">')+
-    ((state.settings.activities||[]).length>1?fld('For','<select data-pra="act">'+actOpts(A.act||(state.settings.activities||[])[0])+'</select>'):'')+'</div>'+
-    '<p class="hint">A clock out earlier than the clock in is the next morning.</p>'+
-    '<div class="row" style="margin-top:8px"><button class="btn primary sm" data-act="pr:addsave">Add it</button><button class="btn sm" data-act="pr:addno">Cancel</button></div>'+payErrP('prErr2',P.err)+'</div>';
-}
 function payIdCard(R){
   if(!R.people.length)return '';
   var P=payUi(),info=payPeople(),d=P.ids||{},open=ui.open['pr:ids'];if(open===undefined)open=!!R.noId.length&&P.idsOpen;
@@ -9701,46 +9697,6 @@ function payCfgSave(){
   }
   done(next);save();
 }
-function payFixSave(id){
-  var P=payUi(),x=shiftById(id),f=P.fix;if(!x||!f)return;
-  var fail=function(m){P.err=m;renderPayroll()};
-  var a=dtlParse(f.inS),b=f.outS?dtlParse(f.outS):0,now=Date.now();
-  if(!a)return fail('Put in when they clocked in.');
-  if(!b&&(x.outAt||!f.outS&&iso(new Date(a))!==todayISO()))return fail('Put in when they clocked out.');
-  if(b&&b<=a)return fail('Clock out has to be after clock in.');
-  if(b&&b-a>24*36e5)return fail('That’s more than 24 hours. Check the days.');
-  if(a>now+6e4||b>now+6e4)return fail('That’s later than now.');
-  var ov=state.shifts.filter(function(y){return y!==x&&!y.void&&y.who===x.who&&y.inAt<(b||now)&&(y.outAt||now)>a})[0];
-  if(ov)return fail('That overlaps '+x.who+'’s shift on '+dayOfTs(ov.inAt)+', '+punchLine(ov)+'.');
-  var wasOpen=!x.outAt;
-  x.fixes=(x.fixes||[]).concat([{by:viewerName()||(state.ui.role==='owner'?'Owner':'HR'),at:now,inAt:x.inAt,outAt:x.outAt||0}]);
-  x.inAt=a;x.outAt=b||0;if(f.act)x.activity=f.act;
-  if(wasOpen&&b){var lb=lastBreak(x);if(lb&&!lb.e)lb.e=b;crewClockOut(x.who,b);geoStop(x.who)}
-  P.edit='';P.fix=null;P.err='';save();renderPayroll();toast('Clock punch fixed.');
-}
-function payVoid(id){
-  var P=payUi(),x=shiftById(id);if(!x)return;
-  if(P.armed!=='void:'+id){P.armed='void:'+id;renderPayroll();setTimeout(function(){if(P.armed==='void:'+id){P.armed='';if(ui.tab==='payroll')renderPayroll()}},4000);return}
-  var now=Date.now();P.armed='';
-  x.void={by:viewerName()||(state.ui.role==='owner'?'Owner':'HR'),at:now};
-  if(!x.outAt){x.outAt=now;var lb=lastBreak(x);if(lb&&!lb.e)lb.e=now;crewClockOut(x.who,now);geoStop(x.who)}
-  P.edit='';P.fix=null;P.err='';save();renderPayroll();toast('That shift is out of the hours.');
-}
-function payAddSave(){
-  var P=payUi(),A=P.add||{},now=Date.now();
-  var fail=function(m){P.err=m;renderPayroll()};
-  if(!A.who)return fail('Pick who it’s for.');
-  if(!/^\d{4}-\d\d-\d\d$/.test(A.day||''))return fail('Pick the day.');
-  if(!/^\d\d:\d\d$/.test(A.tin||'')||!/^\d\d:\d\d$/.test(A.tout||''))return fail('Put in when they clocked in and out.');
-  var a=dtlParse(A.day+'T'+A.tin),b=dtlParse(A.day+'T'+A.tout);if(b<=a)b=dtlParse(addDays(A.day,1)+'T'+A.tout);
-  if(b>now+6e4)return fail('That’s later than now.');
-  var ov=state.shifts.filter(function(y){return !y.void&&y.who===A.who&&y.inAt<b&&(y.outAt||now)>a})[0];
-  if(ov)return fail('That overlaps '+A.who+'’s shift on '+dayOfTs(ov.inAt)+', '+punchLine(ov)+'.');
-  var acts=state.settings.activities||[];
-  state.shifts.push({id:uid(),who:A.who,inAt:a,outAt:b,activity:A.act||acts[0]||'',breaks:[],late:0,note:'',added:{by:viewerName()||(state.ui.role==='owner'?'Owner':'HR'),at:now}});
-  state.shifts.sort(function(x,y){return x.inAt-y.inAt});
-  P.add=null;P.err='';save();renderPayroll();toast('Shift added.');
-}
 function payIdSave(){
   var P=payUi(),info=payPeople(),d=P.ids||{},ch=Object.keys(d).filter(function(n){return info[n]&&String(d[n]).trim()!==info[n].pid});
   var fail=function(m){P.idErr=m;P.busy='';renderPayroll()};
@@ -9767,16 +9723,11 @@ document.addEventListener('click',function(e){
   var a=t.dataset.act;if(!/^(pr|tip):/.test(a))return;
   var P=payUi();
   switch(a){
-    case 'pr:per':{var c=payCfg();P.per=periodStep(P.per||lastPeriod(c),+t.dataset.d,c);P.jerr='';P.edit='';P.fix=null;P.add=null;P.copy='';renderPayroll();break}
+    case 'pr:per':{var c=payCfg();P.per=periodStep(P.per||lastPeriod(c),+t.dataset.d,c);P.jerr='';P.copy='';renderPayroll();break}
     case 'pr:retry':P.jerr='';P.perr='';P.jobs=null;renderPayroll();break;
     case 'pr:who':{var n=t.dataset.n;P.open[n]=!P.open[n];renderPayroll();break}
-    case 'pr:fix':{P.edit=t.dataset.id;P.fix=null;P.err='';P.add=null;ui.open['pr:punch']=true;renderPayroll();var el=$('#pp_'+t.dataset.id);if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'center'})}catch(x){}break}
-    case 'pr:fixno':P.edit='';P.fix=null;P.err='';renderPayroll();break;
-    case 'pr:fixsave':payFixSave(t.dataset.id);break;
-    case 'pr:void':payVoid(t.dataset.id);break;
-    case 'pr:add':P.add={who:'',day:'',tin:'',tout:'',act:''};P.edit='';P.err='';ui.open['pr:punch']=true;renderPayroll();break;
-    case 'pr:addno':P.add=null;P.err='';renderPayroll();break;
-    case 'pr:addsave':payAddSave();break;
+    case 'pr:fix':hrsGoPunch(t.dataset.id);break;   // a check's Fix: the punch, open in Hours
+    case 'pr:hours':{var HP=hrsUi();HP.wk=wkStartOf(P.per?P.per.from:todayISO(),payCfg());HP.who='';HP.out=HP.fix='';HP.adj=HP.add=null;HP.err='';ui.tab='hours';render();window.scrollTo(0,0);break}
     case 'pr:ids':{P.idsOpen=true;ui.open['pr:ids']=true;renderPayroll();var ie=$('#prIds');if(ie&&ie.scrollIntoView)try{ie.scrollIntoView({block:'start'})}catch(x){}break}
     case 'pr:idsave':payIdSave();break;
     case 'pr:cfgsave':payCfgSave();break;
@@ -9797,8 +9748,6 @@ document.addEventListener('input',function(e){
   var t=e.target;if(!t||!t.dataset)return;var P=ui.pay;
   if(t.dataset.tipn!=null&&ui.tipEd){ui.tipEd.amts[t.dataset.tipn]=t.value;var j=tipJob(ui.tipEd.id),s=$('#tipSum');if(j&&s)s.textContent=tipSumW(j);return}
   if(!P)return;
-  if(t.dataset.prf&&P.fix){P.fix[t.dataset.prf]=t.value;return}
-  if(t.dataset.pra&&P.add){P.add[t.dataset.pra]=t.value;return}
   if(t.dataset.prid!=null){P.ids=P.ids||{};P.ids[t.dataset.prid]=t.value;return}
   if(t.dataset.prc){var d=P.cd=P.cd||{},k=t.dataset.prc;
     if(t.type==='checkbox')d[k]=t.checked;else if(t.type==='radio'){if(t.checked)d[k]=t.value}else d[k]=t.value;
@@ -9808,9 +9757,7 @@ document.addEventListener('input',function(e){
 document.addEventListener('change',function(e){
   var t=e.target;if(!t||!t.dataset||!ui.pay)return;
   // date and time pickers and selects that only send change
-  if(t.dataset.prf&&ui.pay.fix)ui.pay.fix[t.dataset.prf]=t.value;
-  else if(t.dataset.pra&&ui.pay.add)ui.pay.add[t.dataset.pra]=t.value;
-  else if(t.dataset.prc){var d=ui.pay.cd=ui.pay.cd||{};if(t.type==='checkbox')d[t.dataset.prc]=t.checked;else if(t.type!=='radio'||t.checked)d[t.dataset.prc]=t.value;if(t.dataset.prc==='freq')payFreqShow(d.freq)}
+  if(t.dataset.prc){var d=ui.pay.cd=ui.pay.cd||{};if(t.type==='checkbox')d[t.dataset.prc]=t.checked;else if(t.type!=='radio'||t.checked)d[t.dataset.prc]=t.value;if(t.dataset.prc==='freq')payFreqShow(d.freq)}
 });
 function payFreqShow(f){var wk=f==='weekly'||f==='biweekly',ab=$('#prAnchorBox'),sn=$('#prSemiNote'),mn=$('#prMonthNote');if(ab)ab.hidden=!wk;if(sn)sn.hidden=f!=='semimonthly';if(mn)mn.hidden=f!=='monthly'}
 
@@ -13682,7 +13629,7 @@ document.addEventListener('click',function(e){
   switch(a){
     case 'app:restart':{var DR=window.tallyDesktop;if(!DR||typeof DR.restart!=='function')break;t.disabled=true;t.textContent='Restarting…';
       Promise.resolve(DR.restart()).then(function(ok){if(ok)return;t.disabled=false;t.textContent='Restart now';toast('The new version goes in the next time MoveCrew is closed.')},function(){t.disabled=false;t.textContent='Restart now'});break}
-    case 'app:later':{desk.later=desk.upd;deskUpdBar();break}
+    case 'app:later':{appUpd.later=appUpd.ver;deskUpdBar();break}
     case 'toast:undo':{var uf=undoFn;undoFn=null;clearTimeout(toastT);$('#toast').hidden=true;if(uf)uf();break}
     case 'hist:go':histReset(t.dataset.q||'');ui.tab='history';ui.armed='';render();window.scrollTo(0,0);break;
     case 'hist:f':ui.hf=t.dataset.f;ui.hShow=50;histFill();break;
@@ -14301,7 +14248,6 @@ document.addEventListener('click',function(e){
       if(ushift&&geo.last&&geo.who===uw&&Date.now()-geo.last.ts<10*60000)uloc={lat:geo.last.lat,lng:geo.last.lng,acc:geo.last.acc,ts:geo.last.ts};
       sendMsg('all',ut+' · '+j.d.name,{k:'update',job:j.d.name,loc:uloc||undefined},uw);
       toast(uloc?'Update sent with your location.':(ushift?'Update sent. No location yet.':'Update sent. Clock in to include your location.'));break}
-    case 'clk:mgr':{var sm=state.shifts.find(function(x){return x.id===t.dataset.id});if(!sm)break;sm.outAt=Date.now();var smb=lastBreak(sm);if(smb&&!smb.e)smb.e=sm.outAt;crewClockOut(sm.who,sm.outAt);sm.note=(sm.note?sm.note+' ':'')+'Clocked out by a manager.';sm.mgr=1;geoStop(sm.who);removeLoc(sm.who);save();renderReports();toast(sm.who+' clocked out.');break}
     case 'st:rmact':setRemove('activities',+t.dataset.i,1,'Keep at least one work type.');break;
     case 'st:addact':var an=$('#nAct').value.trim();if(!an)break;S.activities.push(an);save();renderSettings();break;
     case 'st:rmtruck':setRemove('trucks',+t.dataset.i);break;
@@ -14363,6 +14309,7 @@ document.addEventListener('input',function(e){
 document.addEventListener('change',function(e){
   if(e.target&&e.target.dataset&&e.target.dataset.ak&&ui.emp){empCapture();renderEmp();return}   // a profile's switch: the summary and the head follow
   if(e.target&&e.target.id==='dkAddr'){deskUi().addr=e.target.value;deskFind();return}
+  if(e.target&&e.target.dataset&&e.target.dataset.hrp!==undefined&&e.target.value&&canHR()){var HO2=hrsUi();HO2.who=e.target.value;HO2.out=HO2.fix='';HO2.adj=HO2.add=null;HO2.err='';renderHours();window.scrollTo(0,0);return}
   if(e.target&&e.target.id==='dkDate'){deskUi().date=e.target.value;renderDeskRes();return}
   if(e.target&&e.target.dataset&&e.target.dataset.s==='shopAddress')setTimeout(shopGeoCheck,50);
   if(e.target&&e.target.id==='etaOn'&&ui.start){ui.start.text=e.target.checked;renderStart();return}
@@ -14476,7 +14423,7 @@ else if(location.hash==='#sos')ui.sosWant=true;   // the link in an emergency te
 (function migrate11(){if(window.claude&&typeof window.claude.use==='function')return;var n=0;state.jobs.forEach(function(j){if((crewAdjs(j).length||/^c[34]:/.test(String(j.clockSig||'')))&&clockStale(j)){rebill(j,'worked out again');n++}});if(n)save()})();
 (function migrate9(){var h=state.ui.sosHide||{},n=Date.now();Object.keys(h).forEach(function(k){if(!(n-h[k]<864e5))delete h[k]});state.ui.sosHide=h})();
 applyTheme();chatInit();syncBoot();render();resumeGeo();commsBaseline();
-if(window.__TALLY_TEST)window.__tally={state:function(){return state},sync:sync,chat:chat,save:save,syncOut:syncOut,jobDoc:jobDoc,comms:comms,ui:ui,people:people,loadPeople:loadPeople,pay:pay,qrSvg:qrSvg,sos:sos,sosSync:sosSync,sosAll:sosAll,sosRefresh:sosRefresh,calc:calc,moveKind:moveKind,kindLine:kindLine,clockBill:clockBill,clockSig:clockSig,bidActual:bidActual,conflictsFor:conflictsFor,paidToday:paidToday,crewMs:crewMs,shiftMs:shiftMs,render:render,themes:THEMES,varsFor:varsFor,contrastOf:contrastOf,needsSched:needsSched,jobTrucks:jobTrucks,trucksNoDriver:trucksNoDriver,canDrive:canDrive,defaultSettings:defaultSettings,rqBuild:rqBuild,rqKey:rqKey,rqItemsArr:rqItemsArr,docToJob:docToJob,canon:canon,mvAdd:mvAdd,billHours:billHours,clockRows:clockRows,clockStale:clockStale,schedRecs:schedRecs,schedOf:schedOf,dayLoad:dayLoad,dirApply:dirApply,openJob:openJob,billCrewAt:billCrewAt,mvRate:mvRate,applyClock:applyClock,mvSummary:mvSummary,billOld:billOld,mvUndo:mvUndo,backTry:backTry,crewForm:crewForm,crewReq:crewReq,crewShort:crewShort,crewShortN:crewShortN,crewPut:crewPut,formsPending:formsPending,planDay:planDay,fitAt:fitAt,fitTimes:fitTimes,needOf:needOf,nextRoom:nextRoom,deskLoad:deskLoad,deskRecs:deskRecs,deskCos:deskCos,dayPlanOf:dayPlanOf,moversOn:moversOn,rateCardOf:rateCardOf,hmMin:hmMin,minHm:minHm,dayLoadIn:dayLoadIn,loadWords:loadWords,availWords:availWords,carryDraft:carryDraft,fitIn:fitIn,slotWords:slotWords,slotNo:slotNo,fitWhy:fitWhy,custMoveOf:custMoveOf,emailKey:emailKey,walkLink:walkLink,walkVidsHtml:walkVidsHtml,walkCalls:walkCalls,walkDueC:walkDueC,walkAdopt:walkAdopt,walkSweepSoon:walkSweepSoon,walkW:walkW,wk:function(){return wk},custSurveyHtml:custSurveyHtml,walkMinsW:walkMinsW,custMoves:custMoves,custPeople:custPeople,custStage:custStage,custDueNow:custDueNow,csTipAmt:csTipAmt,tipsOf:tipsOf,custBookWhy:custBookWhy,custCur:custCur,custCrewForm:custCrewForm,crewWhen:crewWhen,reqOpen:reqOpen,reqRange:reqRange,tipAskJ:tipAskJ,flowTipAsk:flowTipAsk,flowTipAmt:flowTipAmt,csAgainWhy:csAgainWhy,custCatalog:custCatalog,totalOf:totalOf,jobDiff:jobDiff,ccQuotes:ccQuotes,salesStage:salesStage,salesLine:salesLine,salesReport:salesReport,salesMissed:salesMissed,jobName:jobName,webQuoteRead:webQuoteRead,leadNotice:leadNotice,ringPoll:ringPoll,ringShow:ringShow,salesRunsOut:salesRunsOut,commOf:commOf,surveyOf:surveyOf,surveyText:surveyText,quoteUntil:quoteUntil,salesBodyC:salesBodyC,custCardHtml:custCardHtml,custNextHtml:custNextHtml,payrollData:payrollData,paySheets:paySheets,xlsxBook:xlsxBook,csvOf:csvOf,tsvOf:tsvOf,periodOf:periodOf,lastPeriod:lastPeriod,periodStep:periodStep,payCfg:payCfg,splitCents:splitCents,tipShares:tipShares,jobOwnMs:jobOwnMs,hrHas:hrHas,canHR:canHR,hrOnly:hrOnly,payUi:payUi,crc32:crc32,sidesOf:sidesOf,rateCardHtml:rateCardHtml,balOf:balOf,money:money,takePhotos:takePhotos,phonePhotos:phonePhotos,shrink:shrink,phone:phone,claimsOf:claimsOf,claimAdd:claimAdd,claimSet:claimSet,releasedOf:releasedOf,custClaimOk:custClaimOk,claimsCard:claimsCard,custClaimsHtml:custClaimsHtml,csClaimGo:csClaimGo,docToJob2:docToJob,truckDueAlerts:truckDueAlerts,jobDays:jobDays,onDate:onDate,daySpans:daySpans,dayHoursOf:dayHoursOf,splitHours:splitHours,minusPauses:minusPauses,endDay:endDay,resumeDay:resumeDay,jobPaused:jobPaused,dayNow:dayNow,canEndDay:canEndDay,setDays:setDays,laterDayMiss:laterDayMiss,blockOfDay:blockOfDay,jobTypeOf:jobTypeOf,laborKindOf:laborKindOf,crewOnly:crewOnly,priced:priced,addrRoles:addrRoles,routeWords:routeWords,invoiceJob:invoiceJob,invDue:invDue,invState:invState,invSweep:invSweep,invLine:invLine,termsOf:termsOf,packDayFrom:packDayFrom,setStatus:setStatus,phaseNext:phaseNext,custKindHtml:custKindHtml,opt:opt,blankDraft:blankDraft,finishNow:finishNow,ldSync:ldSync,ldRateFor:ldRateFor,addrState:addrState,ldInter:ldInter,roadDays:roadDays,ldNow:ldNow,ldWeigh:ldWeigh,ldWeightBill:ldWeightBill,ldBilledLater:ldBilledLater,ldCustInfo:ldCustInfo,custLdHtml:custLdHtml,ldDayAlerts:ldDayAlerts,flowAmtNow:flowAmtNow,stoIs:stoIs,stoOf:stoOf,stoCfg:stoCfg,stoSweep:stoSweep,stoFrom:stoFrom,stoClose:stoClose,stoReopen:stoReopen,stoBills:stoBills,stoDueSince:stoDueSince,stoLate:stoLate,stoMonthly:stoMonthly,stoCustInfo:stoCustInfo,stoBillDates:stoBillDates,stoNext:stoNext,stoOutJob:stoOutJob,stoNewAcct:stoNewAcct,stoAlerts:stoAlerts,stoUsedBy:stoUsedBy,stoReportCard:stoReportCard,stoSetVaults:stoSetVaults,stoPriceOf:stoPriceOf,stoLock:stoLock,stoUnitLine:stoUnitLine,stoCap:stoCap,stoSuggest:stoSuggest,canRefund:canRefund,refundLeft:refundLeft,siOn:siOn,siAll:siAll,siUnits:siUnits,siTake:siTake,siNextN:siNextN,siCan:siCan,siMove:siMove,guideSteps:guideSteps,guideCount:guideCount,isDish:isDish,dishMinOf:dishMinOf,catalogUp:catalogUp,crewFor:crewFor,packersFor:packersFor,pdNights:pdNights,billLock:billLock,webDocHtml:webDocHtml,smsTalk:smsTalk,a2pHtml:a2pHtml,valOf:valOf,valShort:valShort,valCust:valCust,billOpen:billOpen,billSig:billSig,billLockWords:billLockWords,coQueue:coQueue,coReady:coReady,coDo:coDo,coReopen:coReopen,reviewText:reviewText,allowedTabs:allowedTabs,pdOf:pdOf,pdWords:pdWords,pdNightDates:pdNightDates,pdMotelSet:pdMotelSet,pdBill:pdBill,mapHref:mapHref,stoAsk:stoAsk,stoCrewOn:stoCrewOn,stoCrewUnits:stoCrewUnits,tapOn:tapOn,tapCan:tapCan,tapWhy:tapWhy,stripeWays:stripeWays,flowMethodStripe:flowMethodStripe,stoAutoTick:stoAutoTick,stoCardName:stoCardName,custStoCard:custStoCard,stoTick:stoTick,stripeCards:stripeCards,stoPlanFor:stoPlanFor,stoPlanOf:stoPlanOf,stoHeldBy:stoHeldBy,stoOpenFor:stoOpenFor,stoToIs:stoToIs,stoPlanCust:stoPlanCust,stoSweep:stoSweep,sheetKindLine:sheetKindLine,stoCrewLine:stoCrewLine,stoNewJob:stoNewJob,stoFree:stoFree,custDetailsHtml:custDetailsHtml,newJob:newJob,ldSheetSet:ldSheetSet,paidOf:paidOf,addPayment:addPayment,cashPrice:cashPrice,cashDiscFor:cashDiscFor,cashDiscOf:cashDiscOf,payTermsOf:payTermsOf,payTermsWords:payTermsWords,cardFeeOn:cardFeeOn,cardFeePctOf:cardFeePctOf,cashDiscPctOf:cashDiscPctOf,flowAmtM:flowAmtM,pdCrewOf:pdCrewOf,costTotal:costTotal,hrsUi:hrsUi,hrsWeek:hrsWeek,hrsDayMs:hrsDayMs,hrsOpen:hrsOpen,hrsStale:hrsStale,hrsPunches:hrsPunches,wkStartOf:wkStartOf,payCfg:payCfg,canHR:canHR};
+if(window.__TALLY_TEST)window.__tally={state:function(){return state},sync:sync,chat:chat,save:save,syncOut:syncOut,jobDoc:jobDoc,comms:comms,ui:ui,people:people,loadPeople:loadPeople,pay:pay,qrSvg:qrSvg,sos:sos,sosSync:sosSync,sosAll:sosAll,sosRefresh:sosRefresh,calc:calc,moveKind:moveKind,kindLine:kindLine,clockBill:clockBill,clockSig:clockSig,bidActual:bidActual,conflictsFor:conflictsFor,paidToday:paidToday,crewMs:crewMs,shiftMs:shiftMs,render:render,themes:THEMES,varsFor:varsFor,contrastOf:contrastOf,needsSched:needsSched,jobTrucks:jobTrucks,trucksNoDriver:trucksNoDriver,canDrive:canDrive,defaultSettings:defaultSettings,rqBuild:rqBuild,rqKey:rqKey,rqItemsArr:rqItemsArr,docToJob:docToJob,canon:canon,mvAdd:mvAdd,billHours:billHours,clockRows:clockRows,clockStale:clockStale,schedRecs:schedRecs,schedOf:schedOf,dayLoad:dayLoad,dirApply:dirApply,openJob:openJob,billCrewAt:billCrewAt,mvRate:mvRate,applyClock:applyClock,mvSummary:mvSummary,billOld:billOld,mvUndo:mvUndo,backTry:backTry,crewForm:crewForm,crewReq:crewReq,crewShort:crewShort,crewShortN:crewShortN,crewPut:crewPut,formsPending:formsPending,planDay:planDay,fitAt:fitAt,fitTimes:fitTimes,needOf:needOf,nextRoom:nextRoom,deskLoad:deskLoad,deskRecs:deskRecs,deskCos:deskCos,dayPlanOf:dayPlanOf,moversOn:moversOn,rateCardOf:rateCardOf,hmMin:hmMin,minHm:minHm,dayLoadIn:dayLoadIn,loadWords:loadWords,availWords:availWords,carryDraft:carryDraft,fitIn:fitIn,slotWords:slotWords,slotNo:slotNo,fitWhy:fitWhy,custMoveOf:custMoveOf,emailKey:emailKey,walkLink:walkLink,walkVidsHtml:walkVidsHtml,walkCalls:walkCalls,walkDueC:walkDueC,walkAdopt:walkAdopt,walkSweepSoon:walkSweepSoon,walkW:walkW,wk:function(){return wk},custSurveyHtml:custSurveyHtml,walkMinsW:walkMinsW,custMoves:custMoves,custPeople:custPeople,custStage:custStage,custDueNow:custDueNow,csTipAmt:csTipAmt,tipsOf:tipsOf,custBookWhy:custBookWhy,custCur:custCur,custCrewForm:custCrewForm,crewWhen:crewWhen,reqOpen:reqOpen,reqRange:reqRange,tipAskJ:tipAskJ,flowTipAsk:flowTipAsk,flowTipAmt:flowTipAmt,csAgainWhy:csAgainWhy,custCatalog:custCatalog,totalOf:totalOf,jobDiff:jobDiff,ccQuotes:ccQuotes,salesStage:salesStage,salesLine:salesLine,salesReport:salesReport,salesMissed:salesMissed,jobName:jobName,webQuoteRead:webQuoteRead,leadNotice:leadNotice,ringPoll:ringPoll,ringShow:ringShow,salesRunsOut:salesRunsOut,commOf:commOf,surveyOf:surveyOf,surveyText:surveyText,quoteUntil:quoteUntil,salesBodyC:salesBodyC,custCardHtml:custCardHtml,custNextHtml:custNextHtml,payrollData:payrollData,paySheets:paySheets,xlsxBook:xlsxBook,csvOf:csvOf,tsvOf:tsvOf,periodOf:periodOf,lastPeriod:lastPeriod,periodStep:periodStep,payCfg:payCfg,splitCents:splitCents,tipShares:tipShares,jobOwnMs:jobOwnMs,hrHas:hrHas,canHR:canHR,hrOnly:hrOnly,payUi:payUi,crc32:crc32,sidesOf:sidesOf,rateCardHtml:rateCardHtml,balOf:balOf,money:money,takePhotos:takePhotos,phonePhotos:phonePhotos,shrink:shrink,phone:phone,claimsOf:claimsOf,claimAdd:claimAdd,claimSet:claimSet,releasedOf:releasedOf,custClaimOk:custClaimOk,claimsCard:claimsCard,custClaimsHtml:custClaimsHtml,csClaimGo:csClaimGo,docToJob2:docToJob,truckDueAlerts:truckDueAlerts,jobDays:jobDays,onDate:onDate,daySpans:daySpans,dayHoursOf:dayHoursOf,splitHours:splitHours,minusPauses:minusPauses,endDay:endDay,resumeDay:resumeDay,jobPaused:jobPaused,dayNow:dayNow,canEndDay:canEndDay,setDays:setDays,laterDayMiss:laterDayMiss,blockOfDay:blockOfDay,jobTypeOf:jobTypeOf,laborKindOf:laborKindOf,crewOnly:crewOnly,priced:priced,addrRoles:addrRoles,routeWords:routeWords,invoiceJob:invoiceJob,invDue:invDue,invState:invState,invSweep:invSweep,invLine:invLine,termsOf:termsOf,packDayFrom:packDayFrom,setStatus:setStatus,phaseNext:phaseNext,custKindHtml:custKindHtml,opt:opt,blankDraft:blankDraft,finishNow:finishNow,ldSync:ldSync,ldRateFor:ldRateFor,addrState:addrState,ldInter:ldInter,roadDays:roadDays,ldNow:ldNow,ldWeigh:ldWeigh,ldWeightBill:ldWeightBill,ldBilledLater:ldBilledLater,ldCustInfo:ldCustInfo,custLdHtml:custLdHtml,ldDayAlerts:ldDayAlerts,flowAmtNow:flowAmtNow,stoIs:stoIs,stoOf:stoOf,stoCfg:stoCfg,stoSweep:stoSweep,stoFrom:stoFrom,stoClose:stoClose,stoReopen:stoReopen,stoBills:stoBills,stoDueSince:stoDueSince,stoLate:stoLate,stoMonthly:stoMonthly,stoCustInfo:stoCustInfo,stoBillDates:stoBillDates,stoNext:stoNext,stoOutJob:stoOutJob,stoNewAcct:stoNewAcct,stoAlerts:stoAlerts,stoUsedBy:stoUsedBy,stoReportCard:stoReportCard,stoSetVaults:stoSetVaults,stoPriceOf:stoPriceOf,stoLock:stoLock,stoUnitLine:stoUnitLine,stoCap:stoCap,stoSuggest:stoSuggest,canRefund:canRefund,refundLeft:refundLeft,siOn:siOn,siAll:siAll,siUnits:siUnits,siTake:siTake,siNextN:siNextN,siCan:siCan,siMove:siMove,guideSteps:guideSteps,guideCount:guideCount,isDish:isDish,dishMinOf:dishMinOf,catalogUp:catalogUp,crewFor:crewFor,packersFor:packersFor,pdNights:pdNights,billLock:billLock,webDocHtml:webDocHtml,smsTalk:smsTalk,a2pHtml:a2pHtml,valOf:valOf,valShort:valShort,valCust:valCust,billOpen:billOpen,billSig:billSig,billLockWords:billLockWords,coQueue:coQueue,coReady:coReady,coDo:coDo,coReopen:coReopen,reviewText:reviewText,allowedTabs:allowedTabs,pdOf:pdOf,pdWords:pdWords,pdNightDates:pdNightDates,pdMotelSet:pdMotelSet,pdBill:pdBill,mapHref:mapHref,stoAsk:stoAsk,stoCrewOn:stoCrewOn,stoCrewUnits:stoCrewUnits,tapOn:tapOn,tapCan:tapCan,tapWhy:tapWhy,stripeWays:stripeWays,flowMethodStripe:flowMethodStripe,stoAutoTick:stoAutoTick,stoCardName:stoCardName,custStoCard:custStoCard,stoTick:stoTick,stripeCards:stripeCards,stoPlanFor:stoPlanFor,stoPlanOf:stoPlanOf,stoHeldBy:stoHeldBy,stoOpenFor:stoOpenFor,stoToIs:stoToIs,stoPlanCust:stoPlanCust,sheetKindLine:sheetKindLine,stoCrewLine:stoCrewLine,stoNewJob:stoNewJob,stoFree:stoFree,custDetailsHtml:custDetailsHtml,newJob:newJob,ldSheetSet:ldSheetSet,paidOf:paidOf,addPayment:addPayment,cashPrice:cashPrice,cashDiscFor:cashDiscFor,cashDiscOf:cashDiscOf,payTermsOf:payTermsOf,payTermsWords:payTermsWords,cardFeeOn:cardFeeOn,cardFeePctOf:cardFeePctOf,cashDiscPctOf:cashDiscPctOf,flowAmtM:flowAmtM,pdCrewOf:pdCrewOf,costTotal:costTotal,hrsUi:hrsUi,hrsWeek:hrsWeek,hrsDayMs:hrsDayMs,hrsOpen:hrsOpen,hrsStale:hrsStale,hrsPunches:hrsPunches,wkStartOf:wkStartOf,hrsGoPunch:hrsGoPunch,payNames:payNames};
 })();
 </script>
 </body>

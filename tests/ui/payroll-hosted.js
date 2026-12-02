@@ -77,13 +77,14 @@ function seed(opts) {
   fire('[data-prid="Luis"]', 'L-4'); click('[data-act="pr:idsave"]'); await sleep(30);
   ok(db.__asked.some((x) => x[0] === 'pid' && x[1] === 'Luis' && x[2] === 'L-4') && /Payroll IDs saved/.test(toast()) && !/No payroll ID/.test(txt($('#prCheck'))), L('Luis’s ID through hr_payroll_id'));
   ok(!A.calls.writes.some((x) => x.table === 'employees'), L('never the profiles directly'));
-  // fixing Luis's clock-out: the clock row itself
+  // fixing Luis's clock-out (in Hours, from the check): the clock row itself
   click('#prCheck [data-act="pr:fix"]'); await sleep(10);
-  fire('#pp_s2 [data-prf="outS"]', dd(4) + 'T15:30'); click('[data-act="pr:fixsave"]'); await sleep(400);
+  ok(T.ui.tab === 'hours' && T.hrsUi().who === 'Luis' && !!$('#hd_' + dd(4) + ' [data-hrf="fixOut"]'), L('the check’s Fix opens Luis’s punch in Hours'));
+  fire('[data-hrf="fixOut"]', dd(4) + 'T15:30'); click('[data-act="hr:fixgo"]'); await sleep(400);
   const sw = A.calls.writes.filter((x) => x.table === 'docs' && x.row && x.row.path === 'shifts/s2').pop();
   ok(sw && sw.row.data.outAt === at(dd(4), 15, 30) && sw.row.data.fixes && sw.row.data.fixes[0].by === 'Marcus', L('Luis’s clock-out saved to his clock row, fixed by Marcus'));
-  // the settings: through the database
-  T.ui.open['pr:set'] = true; T.render(); await sleep(10);
+  // the settings: through the database (back in Payroll)
+  T.ui.tab = 'payroll'; T.ui.open['pr:set'] = true; T.render(); await sleep(10);
   const ev = $('input[name="prTips"][value="even"]'); ev.checked = true; fire(ev);
   const owk = $('[data-prc="otWeek"]'); fire(owk, '45');
   click('[data-act="pr:cfgsave"]'); await sleep(30);

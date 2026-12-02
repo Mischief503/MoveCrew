@@ -256,7 +256,10 @@ async function load(file, opts = {}) {
   // `sec` opens that Setup section (Setup is a list of sections, each on its own page)
   const go = async (tab, sec) => {
     const bar = $('#tabs [data-act="tab"][data-tab="' + tab + '"]');
-    if (bar && !sec) { click(bar); await sleep(15); return; }
+    // on a computer the side list has every screen, Setup too, and More doesn't repeat them (batch 23)
+    if (bar) { click(bar); await sleep(15); if (sec) { click('[data-act="set:open"][data-sec="' + sec + '"]'); await sleep(20); } return; }
+    // a new quote on a phone: the round + button (More doesn't have it too, batch 23)
+    if (tab === 'quote' && $('#fab') && !$('#fab').hidden) { click('#fab'); await sleep(15); return; }
     click('[data-act="more:open"]'); await sleep(5);
     click('[data-act="more:go"][data-tab="' + tab + '"]' + (tab === 'settings' ? ':not([data-sec])' : '')); await sleep(25);
     if (sec) { click('[data-act="set:open"][data-sec="' + sec + '"]'); await sleep(20); }

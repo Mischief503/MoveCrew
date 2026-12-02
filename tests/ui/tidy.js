@@ -50,7 +50,7 @@ const L = (m) => label + ': ' + m;
   const MT = J('Marcus Tull'), top = $('#sheet .sec.row .btn.primary');
   ok(MT.status === 'done' && tiles().join() === 'Bill,Paid,Balance due' && !!$('#sheet .kpis .kpi.due'), L('a finished job: Bill, Paid, and the balance due in red'));
   ok(top && top.dataset.act === 'flow:open' && /Sign forms and collect payment/.test(top.textContent), L('its next step is at the top: Sign forms and collect payment'));
-  ok($$('#sheet [data-act="flow:open"]').filter((b) => b.classList.contains('primary')).length === 1, L('and the same button lower down, in Payments, isn’t a second yellow one'));
+  ok($$('#sheet [data-act="flow:open"]').length === 1, L('and not again lower down, in Payments (Dec 1: “nothing doubled up”)'));
   await sheetClose();
 
   await sheetOpen('Grace Pham');

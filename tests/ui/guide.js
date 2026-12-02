@@ -68,7 +68,7 @@ const STEPS = ['company', 'rates', 'fleet', 'catalog', 'employees', 'access', 'f
   const mrow = $$('#more .navrow').find((b) => /Set up MoveCrew/.test(b.textContent));
   ok(mrow && /2 of 12 steps done/.test(mrow.textContent) && $$('#more .glabel').map((x) => x.textContent).join('|') === 'Work|Company|You', L('More › Company: “Set up MoveCrew · 2 of 12 steps done”'));
   const work = $$('#more .navlist')[0].querySelectorAll('.navrow');
-  ok(work[0].dataset.tab === 'quote' && work[work.length - 1].dataset.tab === 'crew', L('More › Work: New quote first, Field view last'));
+  ok(work[0].dataset.tab === 'history' && work[work.length - 1].dataset.tab === 'crew' && !$('#more [data-tab="quote"]'), L('More › Work: Job history first, Field view last, and no New quote (that’s the round + button)'));
   click('[data-act="more:close"]'); await sleep(10);
   // hidden from Today: still in Setup and More
   await A.go('settings'); click('#setList [data-act="set:open"][data-sec="guide"]'); await sleep(15);

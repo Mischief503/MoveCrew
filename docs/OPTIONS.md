@@ -19,7 +19,9 @@ Setup (in More) opens with **Set up MoveCrew** and **Options**, then the rest in
 **Trucks and storage** (Fleet and drivers, Storage), **People** (Employees, App access, Roles, Time clock), **Sales**
 (Lead sources, Get a quote form, Sales texts, Call script, Sales commission), **Jobs and paperwork** (Forms to sign,
 Custom job fields), **Customers and payments** (Customer app, Payments, Saved payment methods), **Texts and calls**
-and **Your data**. More's Work list starts with New quote and ends with Field view.
+and **Your data**. More's Work list starts with Job history and ends with Field view; a new quote is the round **+**
+button. On a computer the side list has every screen, so More has only what isn't there (Set up MoveCrew, Options,
+and the You rows).
 
 **Set up MoveCrew** walks a new company's owner through twelve steps, in order: the company and shop address, the
 prices, the trucks, the things you move, the crew and office, signing in, the forms customers sign, card payments,

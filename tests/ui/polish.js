@@ -23,9 +23,11 @@ const L = (m) => label + ': ' + m;
   await toToday();
   A.clockIn('Dee'); await sleep(5);
   const clk = $$('.pulse button').find((b) => /on the clock/.test(b.textContent));
-  ok(clk && clk.dataset.tab === 'reports' && clk.dataset.to === 'hoursCard', L('the on-the-clock tile goes to Reports, at Employee hours'));
+  ok(clk && clk.dataset.tab === 'hours', L('the on-the-clock tile goes to Hours'));
   click(clk); await sleep(10);
-  ok(T.ui.tab === 'reports' && !!$('#hoursCard') && /Employee hours/.test($('#hoursCard h2').textContent), L('and Employee hours is there to land on'));
+  ok(T.ui.tab === 'hours' && /Dee/.test($('#hrsNow').textContent), L('and who’s on the clock is there to land on'));
+  await A.go('reports');
+  ok(!!$('#hoursCard') && /Employee hours/.test($('#hoursCard h2').textContent), L('Reports still has Employee hours'));
   ok($$('#view .kpis.k3').length >= 1 && !$$('#view .kpis[style*="repeat(3,1fr)"]').length, L('Reports’ three-tile rows can shrink on a small phone (no fixed 1fr columns)'));
 
   // a deposit not paid: one booked job, then two

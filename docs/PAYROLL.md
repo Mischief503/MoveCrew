@@ -21,14 +21,16 @@ they may have a standard policy of by the hours worked on the job for jobs where
   hours on), the top-up pays the rest of it, per person: someone who joined a 3-hour-minimum job for its last hour gets
   a 2-hour top-up. The top-up is paid at the regular rate and isn't time worked, so it never makes overtime.
 
-Reports › Employee hours shows the same numbers for any days you pick.
+Reports › Employee hours shows the same numbers for any days you pick (who's on the clock right now is in Hours).
 
 ## Hours: who's on the clock, each employee's week, fixing a day
 
 Richie, Dec 1: "im not using quickbooks but i need something simulair in the app . What i need is a place for the boss
 or hr to keep a clean track of hours for each employee. And they should have a list of clocked on employees so they can
 clock them off if they forget . And they should also be able to add or take time off of somebodys day . In case they
-forget to clock off". **More › Hours**, for the owner and anyone with HR (a tab of its own for HR alone):
+forget to clock off". **More › Hours**, for the owner and anyone with HR (a tab of its own for HR alone). It's the one
+place clock punches are fixed (Dec 1: "Make sure everything is in the right spot and nothing is doubled up"): Payroll
+counts them and sends you here, and so do Reports and Today's "on the clock" tile.
 
 - **On the clock now:** everyone clocked in, since when, on what, on a break or on a job. **Clock out** for someone who
   forgot: now, when their job ended that day, or a time you put in, and why (optional). Someone still clocked in from
@@ -40,10 +42,11 @@ forget to clock off". **More › Hours**, for the owner and anyone with HR (a ta
 - **An employee's week** (tap the name): each day's punches. **Fix** changes a punch's clock in and out, or takes it
   out (tap twice). **Add or take off time** moves the day's last clock out later or earlier ("Took off 45m: Forgot to
   clock out after the job"), and needs a why. **Add a shift** for a day they didn't clock in at all.
+- **Someone not listed?** Under the week: everyone with no punches that week (they forgot to clock in all week), to
+  open their week and add a shift.
 
 Every change stays on the punch, with who made it, when, the times before and why, and shows under it ("Took off 45m:
-Forgot to clock out after the job, by Ana, Dec 1, 6:40 PM"). Payroll and Reports count the fixed times. Payroll's own
-Clock punches (Fix, Add a missed shift) do the same for a pay period.
+Forgot to clock out after the job, by Ana, Dec 1, 6:40 PM"). Payroll and Reports count the fixed times.
 
 ## Who sees Payroll: HR
 
@@ -90,9 +93,10 @@ this one so far.
 **Hours** (and tips and commission, when there are any): each person's regular hours, overtime, top-up and total, with
 their tips and commission. Tap a name for each day.
 
-**Clock punches** lists every clock-in and clock-out in the period. **Fix** changes a clock-in or clock-out (each fix
-keeps who made it, when, and what it was). **Take this shift out** (tapped twice) takes a wrong one out of the hours;
-it's kept, marked, not deleted. **Add a missed shift** puts in one someone forgot.
+**Clock punches** says how many there are in the period (and how many are still on), with **Hours ›**: punches are
+fixed, taken out and added in Hours, so there's one place for it. A check's **Fix** (someone still clocked in, a long
+shift, two clock-ins at once) opens that punch in Hours, at its week. Each fix keeps who made it, when, and what it
+was; a punch taken out is kept, marked, not deleted.
 
 **Payroll IDs:** each person's ID at the payroll company, so the file matches their records. It's on their profile too
 (Setup › Employees › Job and pay).
