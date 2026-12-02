@@ -30,8 +30,8 @@ const H = 36e5;
   /* ---------------- Options › Overnight per diem ---------------- */
   await go('settings', 'options'); await sleep(10);
   const sw = $('input[role="switch"][data-s="opt.perDiem"]'), row = () => sw.closest('.opt');
-  ok(sw && !sw.checked && row().querySelector('.optn').hidden && /56 of 64 on/.test($('#optCount').textContent) && row().closest('.optgrp').dataset.g === 'price',
-    L('Options › Quotes and pricing › Overnight per diem: off to start (56 of 64 on)'));
+  ok(sw && !sw.checked && row().querySelector('.optn').hidden && /56 of 66 on/.test($('#optCount').textContent) && row().closest('.optgrp').dataset.g === 'price',
+    L('Options › Quotes and pricing › Overnight per diem: off to start (56 of 66 on)'));
   ok(!T.calc(md({ stayOut: true }), S()).pd, L('off: no per diem on any quote'));
   sw.checked = true; sw.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(10);
   ok(S().opt.perDiem === true && !row().querySelector('.optn').hidden && $('[data-s="perDiem"]') && $('select[data-s="perDiemTo"]'), L('switched on: the amount and who gets it'));

@@ -21,8 +21,8 @@ const L = (m) => label + ': ' + m;
   /* ---------------- Options ---------------- */
   await go('settings', 'options'); await sleep(10);
   const sw = $('input[role="switch"][data-s="opt.valuation"]'), row = () => sw.closest('.opt');
-  ok(sw && !sw.checked && row().closest('.optgrp').dataset.g === 'price' && /56 of 64 on/.test($('#optCount').textContent) && row().querySelector('.optn').hidden,
-    L('Options › Quotes and pricing › Valuation coverage: off to start (56 of 64 on)'));
+  ok(sw && !sw.checked && row().closest('.optgrp').dataset.g === 'price' && /56 of 66 on/.test($('#optCount').textContent) && row().querySelector('.optn').hidden,
+    L('Options › Quotes and pricing › Valuation coverage: off to start (56 of 66 on)'));
   ok(!T.calc(draft({ val: 'full', valAmt: '40000' }), S()).val, L('off: no coverage on any quote'));
   sw.checked = true; sw.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(10);
   ok(S().opt.valuation === true && !row().querySelector('.optn').hidden && $('[data-s="valRate"]').value === '10' && $('[data-s="valMinLb"]').value === '6' && $('[data-s="valDed"]').value === '0',

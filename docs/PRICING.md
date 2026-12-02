@@ -106,6 +106,24 @@ At no charge: anything damaged or lost is paid for at 60¢ a pound for each item
 claim on a Full value move says "full value: up to $30,000 for the move" where a Basic one says its released value. A
 new quote on site keeps the job's coverage and its numbers (the server works it out the same way).
 
+### The card fee or the cash discount
+
+From Dec 1 (from the MoveitPro closeout list Richie's boss uses: "a card fee"; Richie: "Both, as switches"). A company
+uses one or the other, in **Setup › Options › Payments**; turning one on turns the other off. Both start off.
+
+- **Card fee on credit cards** (3% to start, at most 3%): a credit card pays a fee on top of the payment, on the bill's
+  part (never the tip), when the lead types it in or charges one on file. It isn't on the bill: it's the payment's
+  own, like a tip, on the receipt as its own line ("+ $15.00 card fee"). See
+  [SETUP-stripe.md](SETUP-stripe.md#the-card-fee) for how it's taken and what to do before turning it on.
+- **Cash discount** (3% to start): the bill is the card price, and paying by cash, check or Zelle takes the percent off,
+  as a credit on the bill ("Cash discount (3%)") when the payment is recorded. Collect payment's **Cash or check** and
+  the job sheet's **Record a deposit, cash or check** start at the cash price ($485 of a $500 bill); less than that
+  takes off its share ($97 in cash pays $100 of the bill). A card taken elsewhere takes nothing off. It works in every
+  state.
+
+Quotes, the bill the customer signs and the customer app say which: "Paying by credit card adds a 3% card fee. Debit
+cards, cash and checks don't." or "Pay by cash, check or Zelle and take 3% off: $485 instead of $500."
+
 The truck and fuel fee, stairs, packing, the deposit and sales tax each have a switch in **Setup ›
 Options › Quotes and pricing** (also in the Rate card). Switched off, they leave the quote; stairs
 and packing leave the quote form too. Sales tax also needs a tax %. All of them are listed in

@@ -111,6 +111,30 @@ bill with a credit.
 A dispute (a chargeback) shows the same way while the customer's bank decides. If you win it, the
 line comes off again. Answer disputes in Stripe (**Payments › Disputes**).
 
+## The card fee
+
+**Setup › Options › Payments › Card fee on credit cards** (Dec 1, off to start) adds a percent to a credit card
+payment, at most 3% (3% to start). It goes on when the lead types a card in or charges one on file: MoveCrew asks
+Stripe whether the card is a credit card (a debit or prepaid card never pays it), and the customer sees the fee and
+the total before anything is charged, with **Pay another way**. The fee is on the bill's part, never on the crew's tip.
+Pay links, tap to pay, Square and autopay never add it. It shows on Stripe's receipt and on the job's Payments as its
+own line, and a refund gives back the same share of it: refunding $103.00 of a $515.00 payment with a $15.00 fee gives
+back $100.00 of the bill and $3.00 of the fee.
+
+Before turning it on:
+
+- **Give the card brands 30 days' notice.** Visa and Mastercard want to hear before a business starts adding a fee.
+  Ask Stripe's support how to send it for your account.
+- **Check your state.** A few states don't allow card fees, or cap them lower. Use **Cash discount** there instead:
+  the bill is the card price, and cash, checks and Zelle take a percent off. Have your accountant or lawyer confirm
+  which fits your state.
+- **Say it before they pay.** Quotes, the bill the customer signs and the customer app already say "Paying by credit
+  card adds a 3% card fee. Debit cards, cash and checks don't." Say it when booking too.
+- **Try it in test mode first.** Stripe's card fee is in its public preview, so MoveCrew asks for it on the preview
+  version of Stripe's API. Test card 4242 4242 4242 4242 is a credit card (the fee shows); 5200 8282 8282 8210 is a
+  debit card (no fee). If Stripe won't take the fee on a card, MoveCrew charges it without the fee and says so, and the
+  Edge Function's log says why.
+
 ## Tap to pay on the crew's phone
 
 Tap to pay (Nov 25): the customer taps their card, or Apple Pay or Google Pay on their phone, on the back of the

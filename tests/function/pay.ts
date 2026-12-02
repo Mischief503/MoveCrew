@@ -126,10 +126,13 @@ function restMock(method: string, u: URL, body: any, prefer: string) {
 const stripeCalls: any[] = [];
 const ST: any = { customers: [], sessions: {}, intents: {}, charges: {}, disputes: [], hooks: [], idem: {}, detached: [], n: 0 };
 const PMS: Record<string, any> = {
-  pm_ok: { id: "pm_ok", type: "card", customer: null, billing_details: { name: "Priya Nair" }, card: { brand: "visa", last4: "4242", exp_month: 3, exp_year: 2030, fingerprint: "fpA" } },
+  pm_ok: { id: "pm_ok", type: "card", customer: null, billing_details: { name: "Priya Nair" }, card: { brand: "visa", last4: "4242", exp_month: 3, exp_year: 2030, fingerprint: "fpA", funding: "credit" } },
   pm_ok2: { id: "pm_ok2", type: "card", customer: null, billing_details: { name: "Priya Nair" }, card: { brand: "visa", last4: "4242", exp_month: 4, exp_year: 2031, fingerprint: "fpA" } },
   pm_mc: { id: "pm_mc", type: "card", customer: null, billing_details: { name: null }, card: { brand: "mastercard", last4: "4444", exp_month: 1, exp_year: 2029, fingerprint: "fpB" } },
   pm_apple: { id: "pm_apple", type: "card", customer: null, card: { brand: "amex", last4: "0005", exp_month: 1, exp_year: 2029, fingerprint: "fpC", wallet: { type: "apple_pay" } } },
+  // the card fee (batch 20c): a credit card and a debit card, typed in
+  pm_credit: { id: "pm_credit", type: "card", customer: null, card: { brand: "visa", last4: "1111", exp_month: 2, exp_year: 2031, fingerprint: "fpCr", funding: "credit" } },
+  pm_debit: { id: "pm_debit", type: "card", customer: null, card: { brand: "mastercard", last4: "8210", exp_month: 2, exp_year: 2031, fingerprint: "fpDb", funding: "debit" } },
   pm_bank: { id: "pm_bank", type: "us_bank_account", customer: null, us_bank_account: { last4: "6789", bank_name: "STRIPE TEST BANK" } },
   pm_auth: { id: "pm_auth", type: "card", customer: null, card: { brand: "visa", last4: "3184", exp_month: 1, exp_year: 2031, fingerprint: "fpD" } },
   pm_decline: { id: "pm_decline", type: "card", customer: null, card: { brand: "visa", last4: "9995", exp_month: 1, exp_year: 2031, fingerprint: "fpE" } },
@@ -216,6 +219,14 @@ function stripeApi(method: string, path: string, p: Record<string, string>, h: a
     const pi: any = { id: pid, object: "payment_intent", amount: +p.amount, currency: p.currency, customer: p.customer, metadata: unflat(p, "metadata"), livemode: live, created: now,
       status: "requires_payment_method", client_secret: pid + "_secret_abc", payment_method: p.payment_method || null, setup_future_usage: p.setup_future_usage || null,
       payment_method_options: { card: { setup_future_usage: p["payment_method_options[card][setup_future_usage]"] || null } }, params: p, amount_received: 0, latest_charge: null, last_payment_error: null };
+    const sur = p["amount_details[surcharge][amount]"];
+    if (sur != null) {
+      const pmS = PMS[p.payment_method] || {}, max = Math.floor((+p.amount - +sur) * 0.03);
+      if (ST.noSurcharge || !/\.preview$/.test(String(h["Stripe-Version"] || ""))) return reply(400, { error: { type: "invalid_request_error", param: "amount_details[surcharge]", message: "Surcharging isn't available on this account." } });
+      if (!pmS.card || pmS.card.funding !== "credit") return reply(400, { error: { type: "invalid_request_error", param: "amount_details[surcharge][amount]", message: "Surcharging is only available for credit cards." } });
+      if (+sur > max) return reply(400, { error: { type: "invalid_request_error", param: "amount_details[surcharge][amount]", message: "The surcharge amount is more than the maximum_amount." } });
+      pi.amount_details = { surcharge: { amount: +sur, enforce_validation: p["amount_details[surcharge][enforce_validation]"] || "automatic", status: "available", maximum_amount: max } };
+    }
     ST.intents[pid] = pi;
     let out: any;
     if (p.confirm === "true") {
@@ -276,6 +287,7 @@ function stripeApi(method: string, path: string, p: Record<string, string>, h: a
     if (key) ST.idem[key] = clone(out);
     return out;
   }
+  if (method === "GET" && (m = /^\/v1\/payment_methods\/(\w+)$/.exec(path))) { const pm = PMS[m[1]]; return pm ? reply(200, clone(pm)) : reply(404, { error: { type: "invalid_request_error", message: "No such PaymentMethod: '" + m[1] + "'" } }); }
   if (method === "POST" && (m = /^\/v1\/payment_methods\/(\w+)\/detach$/.exec(path))) {
     const pm = PMS[m[1]];
     if (!pm || !pm.customer) return reply(400, { error: { type: "invalid_request_error", message: "The payment method you provided is not attached to a customer so detachment is impossible." } });
@@ -1242,6 +1254,78 @@ ok(h.status === 200 && !DB.pay_log.some((x) => x.pi === "pi_stray"), "a payment 
   ok(r.body.ok && calls("/v1/terminal/locations") === 1, "and made once");
   await app("tok-stranger", { action: "pay_tap_cancel", org: ORG2, jobId: "s1", pi: r.body.pi });
   DB.pay_orgs.splice(DB.pay_orgs.findIndex((x) => x.org_id === ORG2), 1);
+}
+
+/* ---------- the card fee (batch 20c) ---------- */
+{
+  // the earlier payments are an hour old, so the hour's limit on payments doesn't get in the way here
+  const hourAgo = new Date(Date.now() - 3700e3).toISOString();
+  DB.pay_log.forEach((x) => { x.created_at = hourAgo; }); DB.pay_links.forEach((x) => { x.created_at = hourAgo; });
+  const S0 = doc("org/settings");
+  putDoc(ORG, "org/settings", { ...S0, opt: { ...(S0.opt || {}), cardFee: true }, cardFeePct: 3 });
+  putDoc(ORG, "jobs/jF1", job("jF1", { payments: {} }));   // 1263.50 owed
+  // a credit card typed in, read on the phone first
+  r = await app("tok-owner", { action: "pay_intent", org: ORG, jobId: "jF1", amount: 500, pm: "pm_credit", save: true });
+  let fc = lastCall("/v1/payment_intents");
+  const fA = lastIntent();
+  ok(r.body.ok && r.body.fee === 15 && r.body.pct === 3 && r.body.amount === 515, "a credit card typed in: the server says the 3% card fee, $15.00 on $500.00, $515.00 in all");
+  ok(fc.p.amount === "51500" && fc.p["amount_details[surcharge][amount]"] === "1500" && fc.p["amount_details[surcharge][enforce_validation]"] === "enabled" && fc.ver === fn.STRIPE_PREVIEW &&
+    fc.p.payment_method === "pm_credit" && fc.p["metadata[tally_fee]"] === "1500" && !fc.p.confirm, "the payment carries it as Stripe's surcharge, checked by Stripe, on the preview API version, and waits for the phone");
+  ok(calls("/v1/payment_methods/pm_credit", "GET") === 1 && fA.amount_details && fA.amount_details.surcharge.status === "available", "Stripe was asked about the card itself");
+  ok(DB.pay_log.find((x) => x.pi === fA.id)?.source === "card;fee=1500" && DB.pay_log.find((x) => x.pi === fA.id)?.amount_cents === 51500, "the ledger keeps the fee like a tip");
+  confirms(fA.id, "pm_credit");
+  r = await app("tok-owner", { action: "pay_check", org: ORG, jobId: "jF1", pi: fA.id });
+  j = doc("jobs/jF1");
+  const eA = j.payments["st_" + fA.id];
+  ok(eA && eA.amt === 500 && eA.fee === 15 && r.body.owed === 763.5, "written down: $500.00 off the bill, the $15.00 card fee its own, $763.50 still owed");
+  ok(logs("jF1").some((x) => /Payment \$500\.00 and a \$15\.00 card fee \(Visa ••1111/.test(x)), "the job's history says the fee");
+  const CARD_CR = await fn.cardId("pm_credit");
+  ok(!!doc("vault/" + CARD_CR), "kept on file, as the customer agreed");
+  const ccA = fn.custCopy(ORG, doc("org/settings"), j, { company: "Ace Moving", phone: "", paidC: 50000 });
+  ok(ccA.payTerms.fee === 3 && ccA.payTerms.disc === 0 && ccA.pays.some((p: any) => p.amt === 500 && p.fee === 15), "the customer app is told about the card fee, and sees it on the receipt");
+  // a debit card: no fee
+  r = await app("tok-owner", { action: "pay_intent", org: ORG, jobId: "jF1", amount: 100, pm: "pm_debit" });
+  fc = lastCall("/v1/payment_intents");
+  ok(r.body.ok && r.body.fee === 0 && r.body.amount === 100 && fc.p.amount === "10000" && !("amount_details[surcharge][amount]" in fc.p) && fc.ver === fn.STRIPE_VERSION, "a debit card: no fee, the usual API version");
+  // a card on file: the fee is said first, then charged when the phone asks again with it
+  const before = calls("/v1/payment_intents");
+  r = await app("tok-owner", { action: "pay_saved", org: ORG, jobId: "jF1", vaultId: CARD_CR, amount: 200, nonce: "fee-00001" });
+  ok(!r.body.ok && r.body.feeAsk && r.body.fee === 6 && r.body.amount === 206 && /Visa ••1111/.test(r.body.card) && calls("/v1/payment_intents") === before, "a credit card on file: the fee comes first ($6.00, $206.00 in all), and nothing is charged");
+  r = await app("tok-owner", { action: "pay_saved", org: ORG, jobId: "jF1", vaultId: CARD_CR, amount: 200, nonce: "fee-00002", fee: 5 });
+  ok(!r.body.ok && r.body.feeAsk && r.body.fee === 6 && calls("/v1/payment_intents") === before, "asked again with a different fee: it says the fee again, and doesn't charge");
+  r = await app("tok-owner", { action: "pay_saved", org: ORG, jobId: "jF1", vaultId: CARD_CR, amount: 200, nonce: "fee-00003", fee: 6 });
+  fc = lastCall("/v1/payment_intents");
+  j = doc("jobs/jF1");
+  ok(r.body.ok && r.body.message === "Charged $206.00 to Visa ••1111, with the $6.00 card fee." && fc.p.amount === "20600" && fc.p["amount_details[surcharge][amount]"] === "600" && fc.p.confirm === "true",
+    "with the fee the customer saw: charged, $206.00: " + r.body.message);
+  ok(Object.values(j.payments).some((p: any) => p.amt === 200 && p.fee === 6), "and written down: $200.00 off the bill, the $6.00 fee its own");
+  // Stripe won't take a surcharge (the card, the account or the version): charged without it, and said so
+  putDoc(ORG, "jobs/jF2", job("jF2", { payments: {} }));
+  ST.noSurcharge = true;
+  r = await app("tok-owner", { action: "pay_saved", org: ORG, jobId: "jF2", vaultId: CARD_CR, amount: 100, nonce: "fee-00004", fee: 3 });
+  fc = lastCall("/v1/payment_intents");
+  ok(r.body.ok && /^Charged \$100\.00 to Visa ••1111\. Stripe didn't take a card fee on this card, so none was added\.$/.test(r.body.message) && fc.p.amount === "10000" && !("amount_details[surcharge][amount]" in fc.p),
+    "when Stripe won't take the fee, the card is charged without it: " + r.body.message);
+  ST.noSurcharge = false;
+  // a refund gives back the fee in step: $103.00 of the $515.00 is $100.00 of the bill and $3.00 of the fee
+  r = await app("tok-owner", { action: "pay_refund", org: ORG, jobId: "jF1", pi: fA.id, amount: 103, nonce: "rf-fee-0001" });
+  j = doc("jobs/jF1");
+  ok(r.body.ok && /^Refunded \$103\.00 to Visa ••1111, \$3\.00 of it the card fee\./.test(r.body.message), "a refund says the card fee's share: " + r.body.message);
+  ok(j.payments["rf_" + fA.id]?.amt === -100 && j.payments["fb_" + fA.id]?.fee === -3 && j.payments["fb_" + fA.id]?.amt === 0, "the bill gets $100.00 back, and the fee's $3.00 goes back on its own line");
+  r = await app("tok-owner", { action: "pay_check", org: ORG, jobId: "jF1" });
+  ok(r.body.ok && r.body.owed === 663.5, "what's owed goes up by the bill's $100.00 only: " + r.body.owed);
+  const sp = fn.backSplit(60000, 50000, 1500, 5000), sp2 = fn.backSplit(10300, 50000, 1500, 0);
+  ok(sp.bill === 50000 && sp.fee === 1500 && sp.tip === 5000 && sp2.bill === 10000 && sp2.fee === 300, "shared out: the bill and the fee in step, then the tip");
+  // off again: a card read first adds nothing, and Stripe isn't asked about it
+  putDoc(ORG, "org/settings", { ...S0, cardFeePct: 3 });
+  const pmAsks = calls("/v1/payment_methods/pm_credit", "GET");
+  r = await app("tok-owner", { action: "pay_intent", org: ORG, jobId: "jF2", amount: 50, pm: "pm_credit" });
+  ok(r.body.ok && r.body.fee === 0 && calls("/v1/payment_methods/pm_credit", "GET") === pmAsks, "with the card fee off, no fee, and Stripe isn't asked about the card");
+  const ccB = fn.custCopy(ORG, { ...S0, opt: { ...(S0.opt || {}), cashDisc: true } }, doc("jobs/jF2"), { company: "Ace Moving", phone: "", paidC: 0 });
+  ok(ccB.payTerms.fee === 0 && ccB.payTerms.disc === 3, "the cash discount instead: the customer app is told its 3%");
+  r = await app("tok-owner", { action: "pay_intent", org: ORG, jobId: "jF2", amount: 50, pm: "card_123" });
+  ok(!r.body.ok && /Check the card details/.test(r.body.message), "a card that isn't one of Stripe's is turned away");
+  putDoc(ORG, "org/settings", S0);
 }
 
 /* ---------- routing ---------- */

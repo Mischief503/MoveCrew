@@ -989,6 +989,10 @@ export async function sosText(org: string, me: J, msgId: string, kind: string, c
    pay link and card on file remembers the account it is on (`account`, '' for the platform). */
 export const STRIPE_VERSION = "2026-09-30.endive";
 export const STRIPE_V2_VERSION = STRIPE_VERSION;   // Stripe's v2 API (connected accounts, their sign-up links): generally available in this version
+// The card fee (batch 20c): Stripe's surcharges on card payments are in public preview, on its preview API versions (from
+// 2026-03-25.preview): a payment with a surcharge in it is made on the preview version of the release above. If Stripe
+// ever won't take it, the payment is made without the fee (feeIntent), and the function's log says why.
+export const STRIPE_PREVIEW = "2026-09-30.preview";
 const ACCT_RE = /^acct_[A-Za-z0-9]{6,40}$/;
 export const CONNECT_EVENTS = ["account.updated", "account.application.deauthorized"];
 export const PAY_EVENTS = ["payment_intent.succeeded", "payment_intent.processing", "payment_intent.payment_failed",
@@ -1036,10 +1040,10 @@ class StripeError extends Error {
   constructor(status: number, err: J) { super((err && err.message) || "Stripe error " + status); this.status = status; this.err = err || {}; }
 }
 // acct: a company's own (connected) Stripe account; '' for the platform's own
-async function stripe(method: string, path: string, params?: J, idem?: string, acct = ""): Promise<J> {
+async function stripe(method: string, path: string, params?: J, idem?: string, acct = "", ver = ""): Promise<J> {
   const key = env("STRIPE_SECRET_KEY");
   if (!key) throw new StripeError(0, { message: "Stripe is not set up yet." });
-  const headers: Record<string, string> = { Authorization: "Bearer " + key, "Stripe-Version": STRIPE_VERSION };
+  const headers: Record<string, string> = { Authorization: "Bearer " + key, "Stripe-Version": ver || STRIPE_VERSION };
   if (acct) {
     if (!ACCT_RE.test(acct)) throw new StripeError(0, { message: "Unknown Stripe account" });
     headers["Stripe-Account"] = acct;
@@ -1102,7 +1106,18 @@ function counts(live: unknown): boolean { return !liveNow() || live !== false; }
 // a customer's tip on the payment (the customer side, Oct 28): kept in the ledger's source as "cust;tip=<cents>"
 export const tipOfRow = (r: J) => { const m = /(?:^|;)tip=(\d{1,9})(?:;|$)/.exec(String((r && r.source) || "")); return m ? Math.min(Number(m[1]), Number(r.amount_cents) || 0) : 0; };
 // what a payment put toward the bill: less its tip, and less any refund or dispute (the bill's part first)
-const netCents = (r: J) => Math.max(0, (Number(r.amount_cents) || 0) - tipOfRow(r) - (Number(r.refunded_cents) || 0) - (Number(r.disputed_cents) || 0));
+// the card fee on the payment (batch 20c): kept in the ledger's source like the tip, "card;fee=<cents>"
+export const feeOfRow = (r: J) => { const m = /(?:^|;)fee=(\d{1,9})(?:;|$)/.exec(String((r && r.source) || "")); return m ? Math.min(Number(m[1]), Math.max(0, (Number(r.amount_cents) || 0) - tipOfRow(r))) : 0; };
+// What goes back to the customer (back: refunded or disputed), shared out: the bill's part and its card fee's first, in
+// step (the card brands want a refund to give back the same share of the fee), then the crew's tip.
+export function backSplit(back: number, billC: number, feeC: number, tipC: number): J {
+  const bf = billC + feeC, offBF = Math.min(Math.max(0, back), bf), bill = bf ? Math.round(offBF * billC / bf) : 0;
+  return { bill, fee: offBF - bill, tip: Math.min(tipC, Math.max(0, back - offBF)) };
+}
+const netCents = (r: J) => {
+  const t = tipOfRow(r), f = feeOfRow(r), bill = Math.max(0, (Number(r.amount_cents) || 0) - t - f);
+  return Math.max(0, bill - backSplit((Number(r.refunded_cents) || 0) + (Number(r.disputed_cents) || 0), bill, f, t).bill);
+};
 // Paid so far: the job's own payments, except that a Stripe payment counts from the ledger (less any
 // refund or dispute), so one that a phone's save happened to overwrite is still counted and can't be
 // charged again.
@@ -1521,9 +1536,11 @@ export async function recordIntent(pi0: J, acct = ""): Promise<J> {
   const dispute = paidNow && ch && ch.disputed ? await disputeOf(pi.id, acct) : { cents: 0, lost: false };
   // the crew's tip on the payment (the customer app's, or Collect payment's since Nov 7): only this server sets it
   const tipC = Math.round(Number(md.tally_tip) || 0);
+  // the card fee on a credit card (batch 20c): only this server sets it
+  const feeC = Math.round(Number(md.tally_fee) || 0);
   const err = pi.last_payment_error ? String(pi.last_payment_error.message || pi.last_payment_error.code || "").slice(0, 300) : null;
   const cus = typeof pi.customer === "string" ? pi.customer : pi.customer && pi.customer.id;
-  const out = await writeDown({ lid: pi.id, org, jobId, acct, via: "Stripe", status, live, label, amtC, refunded, dispute, tipC, err,
+  const out = await writeDown({ lid: pi.id, org, jobId, acct, via: "Stripe", status, live, label, amtC, refunded, dispute, tipC, feeC, err,
     src: String(md.tally_src || ""), cust: String(md.tally_cust || ""), by: String(md.tally_by || ""), customer: cus || "" });
   if (out.ok && status === "succeeded") await saveCard(org, md, pi, pm, jobId, acct);
   return out;
@@ -1542,11 +1559,14 @@ async function writeDown(x: J): Promise<J> {
   const disputed = Math.min(amtC - refunded, Number(dispute.cents) || 0);
   // a customer's tip for the crew, on the same payment (the customer app, or the crew's or the office's Collect
   // payment): the bill's part is the rest, and a refund or a dispute comes off the bill's part first, then the tip's
-  const tipC = Math.max(0, Math.min(amtC, Math.round(Number(x.tipC) || 0))), billC = amtC - tipC;
-  const rfBill = Math.min(refunded, billC), dpBill = Math.min(disputed, billC - rfBill), tipBack = tipC ? Math.min(tipC, refunded + disputed - rfBill - dpBill) : 0;
+  // and the card fee on a credit card (batch 20c), the payment's own like the tip: a refund or a dispute comes off the
+  // bill's part and the fee's in step, then the tip's (backSplit)
+  const tipC = Math.max(0, Math.min(amtC, Math.round(Number(x.tipC) || 0))), feeC = Math.max(0, Math.min(amtC - tipC, Math.round(Number(x.feeC) || 0))), billC = amtC - tipC - feeC;
+  const rfS = backSplit(refunded, billC, feeC, tipC), allS = backSplit(refunded + disputed, billC, feeC, tipC);
+  const rfBill = rfS.bill, dpBill = allS.bill - rfS.bill, tipBack = allS.tip, feeBack = allS.fee;
   await rest("POST", "pay_log?on_conflict=pi", {
     pi: lid, org_id: org, job_id: jobId, amount_cents: amtC, refunded_cents: refunded, disputed_cents: disputed, status,
-    source: String(x.src || "") + (tipC ? ";tip=" + tipC : ""), method: label, cust_key: String(x.cust || ""), by_staff: String(x.by || ""),
+    source: String(x.src || "") + (tipC ? ";tip=" + tipC : "") + (feeC ? ";fee=" + feeC : ""), method: label, cust_key: String(x.cust || ""), by_staff: String(x.by || ""),
     livemode: live, error: x.err || null, updated_at: nowIso(), account: acct,
   }, "resolution=merge-duplicates");
   const cus = x.customer;
@@ -1569,9 +1589,10 @@ async function writeDown(x: J): Promise<J> {
     // keeps such lines as the server wrote them)
     const entry: J = { id: pid, amt: billC / 100, method: label, date: (have && have.date) || day, ts: (have && have.ts) || now, stripe: lid, by: String(x.by || ""), live };
     if (tipC) entry.tip = tipC / 100;
+    if (feeC) entry.fee = feeC / 100;
     if (status === "processing") entry.pending = true;
     if (!sameEntry(have, entry)) {
-      changes.push([pid, entry, (have && have.pending && !entry.pending ? "Bank payment cleared " : have ? "Payment updated " : "Payment ") + money(billC) + (tipC ? " and a " + money(tipC) + " tip for the crew" : "") + " (" + label + ")"]);
+      changes.push([pid, entry, (have && have.pending && !entry.pending ? "Bank payment cleared " : have ? "Payment updated " : "Payment ") + money(billC) + (tipC ? " and a " + money(tipC) + " tip for the crew" : "") + (feeC ? (tipC ? ", " : " and ") + "a " + money(feeC) + " card fee" : "") + " (" + label + ")"]);
     }
   } else if (have && (status === "requires_payment_method" || status === "canceled")) {
     changes.push([pid, null, "Payment of " + money(cents(have.amt)) + " did not go through (" + label + ")"]);
@@ -1597,6 +1618,12 @@ async function writeDown(x: J): Promise<J> {
     const e: J = { id: "rt_" + lid, amt: 0, tip: -tipBack / 100, method: "Tip back " + money(tipBack) + " · " + label, date: (rt && rt.date) || day, ts: (rt && rt.ts) || now, stripe: lid, live };
     if (!sameEntry(rt, e)) changes.push([e.id, e, money(tipBack) + " of the crew's tip went back to the customer (" + label + ")"]);
   } else if (rt) changes.push(["rt_" + lid, null, "The crew's tip stands again (" + label + ")"]);
+  // the card fee's part of a refund or a dispute (batch 20c): its own line, giving the fee back (nothing off the bill)
+  const fb = pays["fb_" + lid];
+  if (feeBack > 0) {
+    const e: J = { id: "fb_" + lid, amt: 0, fee: -feeBack / 100, method: "Card fee back " + money(feeBack) + " · " + label, date: (fb && fb.date) || day, ts: (fb && fb.ts) || now, stripe: lid, live };
+    if (!sameEntry(fb, e)) changes.push([e.id, e, money(feeBack) + " of the card fee went back to the customer (" + label + ")"]);
+  } else if (fb) changes.push(["fb_" + lid, null, "The card fee stands again (" + label + ")"]);
   if (!changes.length) {
     return { ok: true, org, job: jobId, recorded: false, status, label, amount: amtC / 100, owed: await owedCents(org, jobId, job) };
   }
@@ -1775,7 +1802,7 @@ async function settleJob(org: string, jobId: string, o: { me?: J; reserve?: bool
     const stale = Date.now() - (Number(pi.created) || 0) * 1000 > STALE_MS;
     const mine = !!o.me && (md.tally_uid ? md.tally_uid === o.me.uid : md.tally_by === who(o.me));
     if (stale || md.tally_src === "saved" || pi.last_payment_error || mine) await cancelIntent(pi, acct);
-    else if (o.me || o.reserve) { reserved += Math.max(0, (Number(pi.amount) || 0) - (Math.round(Number(md.tally_tip) || 0))); inflight.push({ pi, acct }); }
+    else if (o.me || o.reserve) { reserved += Math.max(0, (Number(pi.amount) || 0) - (Math.round(Number(md.tally_tip) || 0)) - (Math.round(Number(md.tally_fee) || 0))); inflight.push({ pi, acct }); }
   }
   const links = (await rest("GET", "pay_links?select=*&org_id=eq." + q(org) + "&job_id=eq." + q(jobId) + "&status=eq.open")) || [];
   for (const l of links) {
@@ -2941,12 +2968,54 @@ export async function payLink(org: string, me: J, jobId: string, b: J): Promise<
 
 // A card typed into the app: the app collects it with Stripe's card box, then this makes the payment for
 // the amount the server agrees is owed. The app confirms it with Stripe directly.
+/* ---------- the card fee (batch 20c, Dec 1) ----------
+   From Richie's boss's MoveitPro closeout list ("a card fee"); Richie, Dec 1: "Both, as switches" (the card fee, or the
+   cash discount, which is all in the app). Options › Card fee on credit cards: a percent on top of a credit card payment,
+   at most 3% (the card brands' and Stripe's limit in the US), on the bill's part (never on the tip). Only a card the
+   lead types in (pay_intent with the card read on the phone first, pm) or one on file (pay_saved): Stripe says from
+   the card itself whether it's a credit card (feeFor), the payment carries the fee as Stripe's surcharge, which Stripe
+   checks too (feeIntent), and the customer sees the fee before it's charged: the phone confirms the typed card's
+   payment once they have; a card on file is charged when the phone asks again with the fee they saw. Never on pay
+   links, tap to pay, Square or autopay. The fee is the payment's own, like the tip (metadata tally_fee, the ledger's
+   "fee=<cents>", the job's payment line's fee), and a refund gives back its share (backSplit). */
+const cardFeePctS = (S: J) => { const v = S && S.cardFeePct; return Math.min(3, Math.max(0, v == null || v === "" ? 3 : Number(v) || 0)); };
+const cashDiscPctS = (S: J) => { const v = S && S.cashDiscPct; return Math.min(10, Math.max(0, v == null || v === "" ? 3 : Number(v) || 0)); };
+// the card fee on amtC (the bill's part), when the company's card fee is on and the card is a credit card
+async function feeFor(S: J, pmId: string, amtC: number, acct: string): Promise<J> {
+  const pct = cardFeePctS(S);
+  if (!optOn(S, "cardFee") || !(pct > 0) || !pmId) return { feeC: 0, pct: 0 };
+  let pm: J = null;
+  try { pm = await stripe("GET", "payment_methods/" + pmId, undefined, undefined, acct); } catch (e) { if (!stripeNo(e)) throw e; return { feeC: 0, pct: 0 }; }
+  const card = (pm && pm.card) || {};
+  if (card.funding !== "credit") return { feeC: 0, pct: 0, funding: String(card.funding || "") };
+  return { feeC: Math.round(amtC * pct / 100), pct, funding: "credit", card: methodLabel(pm) };
+}
+// Stripe wouldn't take the surcharge (the card, the account, or the API version): the payment is made without the fee
+const feeRefused = (e: unknown) => e instanceof StripeError && e.status === 400 && !!e.err && e.err.type === "invalid_request_error" &&
+  (/^amount_details/.test(String(e.err.param || "")) || /surcharge|version/i.test(String(e.err.message || "")));
+// A PaymentIntent with the card fee in it: the amount with the fee, the fee as Stripe's surcharge (checked by Stripe: a
+// credit card, at most what's allowed), on the preview API version. The customer only ever pays less when it can't be.
+async function feeIntent(params: J, feeC: number, idem: string | undefined, acct: string): Promise<J> {
+  if (!(feeC > 0)) return { pi: await stripe("POST", "payment_intents", params, idem, acct), feeC: 0 };
+  try {
+    const pi = await stripe("POST", "payment_intents", { ...params, amount: params.amount + feeC, metadata: { ...(params.metadata || {}), tally_fee: String(feeC) },
+      amount_details: { surcharge: { amount: feeC, enforce_validation: "enabled" } } }, idem ? idem + "-fee" : undefined, acct, STRIPE_PREVIEW);
+    return { pi, feeC };
+  } catch (e) {
+    if (!feeRefused(e)) throw e;
+    console.error("card fee not taken:", (e as StripeError).err && (e as StripeError).err.message);
+    return { pi: await stripe("POST", "payment_intents", params, idem, acct), feeC: 0, refused: true };
+  }
+}
 export async function payIntent(org: string, me: J, jobId: string, b: J): Promise<J> {
   const c = await payContext(org, me, jobId);
   if (c.err) return { ok: false, message: c.err, status: c.status };
   if (c.sq) return await sqCharge(org, me, jobId, c, b);
   const amt = cents(b.amount), save = !!b.save, by = who(me), acct = c.acct;
   if (!(amt > 0)) return { ok: false, message: "Enter an amount." };
+  // the card typed in, read on the phone first, when the card fee is on (batch 20c)
+  const pmId = b.pm == null ? "" : String(b.pm);
+  if (pmId && !/^pm_[A-Za-z0-9_]{4,80}$/.test(pmId)) return { ok: false, message: "Check the card details." };
   const tp = tipCents(c.S, c.job, b.tip);
   if (tp.err) return { ok: false, message: tp.err };
   const tipC: number = tp.tipC;
@@ -2960,15 +3029,19 @@ export async function payIntent(org: string, me: J, jobId: string, b: J): Promis
     const job = ready.job, cus = (await jobCustomer(org, jobId, job, acct)).customer;
     const md = payMeta(org, jobId, job, by, "card", me.uid);
     if (tipC) md.tally_tip = String(tipC);
-    const pi = await stripe("POST", "payment_intents", {
+    const fe = pmId ? await feeFor(c.S, pmId, amt, acct) : { feeC: 0, pct: 0 };
+    const params: J = {
       amount: amt + tipC, currency: "usd", customer: cus, allowed_payment_method_types: ["card"],
       payment_method_options: { card: { setup_future_usage: save ? "off_session" : "none" } },
       metadata: md, description: payWhat(c.S, job) + (tipC ? " + tip" : ""), receipt_email: validEmail((job.d || {}).email) || undefined,
-    }, undefined, acct);
-    await rest("POST", "pay_log?on_conflict=pi", { pi: pi.id, org_id: org, job_id: jobId, amount_cents: amt + tipC, status: pi.status || "requires_payment_method",
-      source: "card" + (tipC ? ";tip=" + tipC : ""), cust_key: md.tally_cust, by_staff: by, livemode: !!pi.livemode, updated_at: nowIso(), account: acct }, "resolution=merge-duplicates");
-    // the card box on the phone works on the same Stripe account the payment is on
-    return { ok: true, clientSecret: pi.client_secret, returnUrl: base() + "/pay/done", amount: (amt + tipC) / 100, tip: tipC / 100, account: acct };
+    };
+    if (pmId) params.payment_method = pmId;
+    const made = await feeIntent(params, fe.feeC, undefined, acct), pi = made.pi, feeC: number = made.feeC;
+    await rest("POST", "pay_log?on_conflict=pi", { pi: pi.id, org_id: org, job_id: jobId, amount_cents: amt + tipC + feeC, status: pi.status || "requires_payment_method",
+      source: "card" + (tipC ? ";tip=" + tipC : "") + (feeC ? ";fee=" + feeC : ""), cust_key: md.tally_cust, by_staff: by, livemode: !!pi.livemode, updated_at: nowIso(), account: acct }, "resolution=merge-duplicates");
+    // the card box on the phone works on the same Stripe account the payment is on; with the fee, the phone shows it first
+    return { ok: true, clientSecret: pi.client_secret, returnUrl: base() + "/pay/done", amount: (amt + tipC + feeC) / 100, tip: tipC / 100, fee: feeC / 100, pct: feeC ? fe.pct : 0,
+      feeNot: !!made.refused, account: acct };
   });
   return res || { ok: false, message: BUSY };
 }
@@ -3134,7 +3207,10 @@ export async function payRefund(org: string, me: J, jobId: string, b: J): Promis
       if (r && (r.status === "failed" || r.status === "canceled")) return { ok: false, message: "The refund didn't go through." };
       await recordIntent({ id: pi }, row.account || "");
     }
-    return { ok: true, message: "Refunded " + money(amt) + " to " + card + ". It shows on their statement in 5 to 10 days." };
+    // the card fee's share of it (batch 20c): a refund gives back the same share of the fee as of the bill
+    const tipR = tipOfRow(row), feeR = feeOfRow(row), billR = (Number(row.amount_cents) || 0) - tipR - feeR, before = (Number(row.refunded_cents) || 0) + (Number(row.disputed_cents) || 0);
+    const feeBack = feeR ? backSplit(before + amt, billR, feeR, tipR).fee - backSplit(before, billR, feeR, tipR).fee : 0;
+    return { ok: true, message: "Refunded " + money(amt) + " to " + card + (feeBack > 0 ? ", " + money(feeBack) + " of it the card fee" : "") + ". It shows on their statement in 5 to 10 days." };
   });
   return res || { ok: false, message: BUSY };
 }
@@ -3185,6 +3261,13 @@ export async function paySaved(org: string, me: J, jobId: string, b: J, auto?: J
   if (isSq(card.account) !== isSq(acct)) return { ok: false, message: "That card was kept on file with " + (isSq(card.account) ? "Square" : "Stripe") + ", and cards go through " + (isSq(acct) ? "Square" : "Stripe") + " now. Use a pay link or the card itself." };
   if (!!card.livemode !== live) return { ok: false, message: "That card was saved in " + (isSq(acct) ? "Square's " + (card.livemode ? "live mode" : "sandbox") : "Stripe " + (card.livemode ? "live" : "test") + " mode") + " and can't be used now." };
   if ((card.account || "") !== acct) return { ok: false, message: "That card was kept on file on a different " + (isSq(acct) ? "Square" : "Stripe") + " account, so it can't be charged here. Use a pay link or the card itself." };
+  // the card fee (batch 20c): on a credit card the customer sees it first, and the phone asks again with it to charge it
+  const fe = auto || isSq(acct) ? { feeC: 0, pct: 0 } : await feeFor(c.S, card.pm_id, amt, acct);
+  const feeC: number = fe.feeC, all = tot + feeC;
+  if (feeC > 0 && (b.fee == null || cents(b.fee) !== feeC)) {
+    return { ok: false, feeAsk: true, fee: feeC / 100, pct: fe.pct, amount: all / 100, card: fe.card || "This card",
+      message: "This is a credit card: the " + fe.pct + "% card fee is " + money(feeC) + ", " + money(all) + " in all. Show the customer before charging it." };
+  }
   if (await tooManyPays(org, by)) return { ok: false, message: TOO_MANY };
   const wh = await hookFor(acct);
   if (!wh.ok) return wh;
@@ -3193,8 +3276,8 @@ export async function paySaved(org: string, me: J, jobId: string, b: J, auto?: J
     const since = new Date(Date.now() - 120e3).toISOString();
     // (a card on file's payments are "saved", or "saved;tip=<cents>" with the crew's tip)
     const isSaved = (r: J) => String((r && r.source) || "").split(";")[0] === "saved";
-    const recent = ((await rest("GET", "pay_log?select=pi,source&org_id=eq." + q(org) + "&job_id=eq." + q(jobId) + "&amount_cents=eq." + tot + "&status=in.(succeeded,processing)&created_at=gte." + q(since))) || []).filter(isSaved);
-    if (recent.length) return { ok: false, message: "This card was just charged " + money(tot) + ". Check the bill before charging it again." };
+    const recent = ((await rest("GET", "pay_log?select=pi,source&org_id=eq." + q(org) + "&job_id=eq." + q(jobId) + "&amount_cents=eq." + all + "&status=in.(succeeded,processing)&created_at=gte." + q(since))) || []).filter(isSaved);
+    if (recent.length) return { ok: false, message: "This card was just charged " + money(all) + ". Check the bill before charging it again." };
     const ready = await readyToCharge(org, jobId, me, amt, c.job);
     if (!ready.ok) return ready;
     const job = ready.job;
@@ -3212,7 +3295,7 @@ export async function paySaved(org: string, me: J, jobId: string, b: J, auto?: J
     // to the estimated top price.)
     // one charge however many times this is sent: the key names the job, the card, the amount, the bill so far
     const tries = ((await rest("GET", "pay_log?select=pi,source&org_id=eq." + q(org) + "&job_id=eq." + q(jobId))) || []).filter(isSaved);
-    const idem = auto ? String(auto.idem) : "tally-saved-" + await sha([org, jobId, card.pm_id, amt, jobTotalCents(job) - ready.owed, tries.length, live, acct].concat(tipC ? ["tip", tipC] : []).join("|"));
+    const idem = auto ? String(auto.idem) : "tally-saved-" + await sha([org, jobId, card.pm_id, amt, jobTotalCents(job) - ready.owed, tries.length, live, acct].concat(tipC ? ["tip", tipC] : []).concat(feeC ? ["fee", feeC] : []).join("|"));
     const and = tipC ? ", with a " + money(tipC) + " tip for the crew" : "";
     if (c.sq) {
       const r = await sqPay(c.sq, { source: card.pm_id, amt, tipC, customer: card.customer_id, jobId, job, S: c.S, key: "s" + (await sha(idem)).slice(0, 40) });
@@ -3226,15 +3309,17 @@ export async function paySaved(org: string, me: J, jobId: string, b: J, auto?: J
     const md = payMeta(org, jobId, job, by, auto ? String(auto.src) : "saved", me.uid);
     if (tipC) md.tally_tip = String(tipC);
     try {
-      const pi = await stripe("POST", "payment_intents", {
+      const made = await feeIntent({
         amount: tot, currency: "usd", customer: card.customer_id, payment_method: card.pm_id, off_session: true, confirm: true,
         metadata: md, description: payWhat(c.S, job) + (tipC ? " + tip" : ""), receipt_email: validEmail((job.d || {}).email) || undefined,
         expand: ["payment_method", "latest_charge"],
-      }, idem, acct);
+      }, feeC, idem, acct);
+      const pi = made.pi, got = tot + made.feeC;
       await recordIntent(pi, acct);
       const what = methodLabel(pi.payment_method && typeof pi.payment_method === "object" ? pi.payment_method : null);
-      if (pi.status === "succeeded") return { ok: true, message: "Charged " + money(tot) + " to " + what + and + "." };
-      if (pi.status === "processing") return { ok: true, message: "Payment of " + money(tot) + " is processing." };
+      const withFee = (made.feeC ? (tipC ? " and the " : ", with the ") + money(made.feeC) + " card fee" : "") + "." + (made.refused ? " Stripe didn't take a card fee on this card, so none was added." : "");
+      if (pi.status === "succeeded") return { ok: true, message: "Charged " + money(got) + " to " + what + and + withFee };
+      if (pi.status === "processing") return { ok: true, message: "Payment of " + money(got) + " is processing." };
       return { ok: false, message: "The card was not charged." };
     } catch (e) {
       if (e instanceof StripeError && e.err && e.err.type === "card_error") {
@@ -3492,7 +3577,7 @@ function optOn(S: J, k: string): boolean {
   const o = (S && S.opt) || {};
   if (o[k] === true || o[k] === false) return o[k];
   if (k === "tax") return numP(S.taxPct) > 0;
-  return ["photosReq", "rqOffice", "salesFollow", "dispatchRefund", "valuation", "perDiem", "closeOut"].indexOf(k) < 0;
+  return ["photosReq", "rqOffice", "salesFollow", "dispatchRefund", "valuation", "perDiem", "closeOut", "cardFee", "cashDisc"].indexOf(k) < 0;
 }
 // the settings a price is worked out from: what the company saved, over the app's defaults
 export function priceSettings(saved: J): J {
@@ -4065,7 +4150,7 @@ export function custCopy(org: string, S: J, job: J, o: { company: string; phone:
       signed: sg ? { name: String(sg.name || ""), ts: Number(sg.ts) || 0, ahead: !!sg.ahead } : null };
   }));
   const pays = vals(job.payments).filter((p: J) => p && (p.stripe ? counts(p.live) : cents(p.amt) > 0 || Number(p.tip) > 0))
-    .map((p: J) => ({ amt: r2(p.amt), tip: r2(p.tip), method: String(p.method || ""), date: String(p.date || ""), ts: Number(p.ts) || 0 }));
+    .map((p: J) => ({ amt: r2(p.amt), tip: r2(p.tip), fee: r2(p.fee), method: String(p.method || ""), date: String(p.date || ""), ts: Number(p.ts) || 0 }));
   return {
     id: String(job.id || ""), org, company: o.company, phone: o.phone, status: job.status, test: !!job.test,
     type: kind.type, labor: kind.labor, inv: kind.inv,
@@ -4087,6 +4172,8 @@ export function custCopy(org: string, S: J, job: J, o: { company: string; phone:
     day: { startedAt: Number(job.startedAt) || 0, eta: (job.eta && Number(job.eta.at)) || 0, phases: job.phases && typeof job.phases === "object" ? job.phases : {}, finishedAt: Number(job.finishedAt) || 0 },
     crew: { lead: String(leadOf(S, job)).split(" ")[0], n: crew.length },
     tips: !optOff(S, "custTips"), book: !optOff(S, "custBook"),
+    // the card fee or the cash discount (batch 20c): which one the company uses, and its percent
+    payTerms: { fee: optOn(S, "cardFee") ? cardFeePctS(S) : 0, disc: optOn(S, "cashDisc") && !optOn(S, "cardFee") ? cashDiscPctS(S) : 0 },
     // damage claims (batch 11): whether they can report one, and theirs with where it stands
     claimsOn: !optOff(S, "claims"),
     claims: vals(job.claims).filter((x: J) => x && x.id).sort((a: J, b: J) => (Number(a.at) || 0) - (Number(b.at) || 0))
