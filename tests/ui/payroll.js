@@ -259,7 +259,7 @@ function unzip(bytes) {
   ok(T.ui.tab === 'payroll' && !!$('#prSum'), L('her Payroll'));
   click('[data-act="pv:end"]'); await sleep(10);
   const pv = await preview('Pat Ruiz');
-  ok(pv && tabs() === 'Payroll|Chat|More' && T.ui.tab === 'payroll' && !!$('#prSum'), L('Pat, HR alone: Payroll and Chat, opening on Payroll: ' + tabs()));
+  ok(pv && tabs() === 'Payroll|Hours|Chat|More' && T.ui.tab === 'payroll' && !!$('#prSum'), L('Pat, HR alone: Payroll, Hours and Chat, opening on Payroll: ' + tabs()));
   click('[data-act="more:open"]'); await sleep(5);
   ok(!$('#more [data-act="more:go"][data-tab="payroll"]') && !/Truck down/.test(txt($('#more'))), L('nothing more for Pat in More (no second Payroll, no Truck down)'));
   click('[data-act="more:close"]'); click('[data-act="pv:end"]'); await sleep(10);

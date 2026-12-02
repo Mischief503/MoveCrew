@@ -23,12 +23,34 @@ they may have a standard policy of by the hours worked on the job for jobs where
 
 Reports › Employee hours shows the same numbers for any days you pick.
 
+## Hours: who's on the clock, each employee's week, fixing a day
+
+Richie, Dec 1: "im not using quickbooks but i need something simulair in the app . What i need is a place for the boss
+or hr to keep a clean track of hours for each employee. And they should have a list of clocked on employees so they can
+clock them off if they forget . And they should also be able to add or take time off of somebodys day . In case they
+forget to clock off". **More › Hours**, for the owner and anyone with HR (a tab of its own for HR alone):
+
+- **On the clock now:** everyone clocked in, since when, on what, on a break or on a job. **Clock out** for someone who
+  forgot: now, when their job ended that day, or a time you put in, and why (optional). Someone still clocked in from
+  an earlier day is in red, and their day counts nothing until they're clocked out; Today says so too ("Still clocked
+  in from an earlier day").
+- **The week** (Payroll's week, from its first day, ‹ and ›): each employee's hours each day, by the day they clocked
+  in, less breaks, and the week's, with overtime by Payroll's rule (over 40 h a week to start; over 8 h a day if that's
+  on).
+- **An employee's week** (tap the name): each day's punches. **Fix** changes a punch's clock in and out, or takes it
+  out (tap twice). **Add or take off time** moves the day's last clock out later or earlier ("Took off 45m: Forgot to
+  clock out after the job"), and needs a why. **Add a shift** for a day they didn't clock in at all.
+
+Every change stays on the punch, with who made it, when, the times before and why, and shows under it ("Took off 45m:
+Forgot to clock out after the job, by Ana, Dec 1, 6:40 PM"). Payroll and Reports count the fixed times. Payroll's own
+Clock punches (Fix, Add a missed shift) do the same for a pay period.
+
 ## Who sees Payroll: HR
 
 - **The owner** always has it.
 - **Anyone else** with the **HR** switch on their profile (Setup › Employees, under What they see, beside Field view,
   Dispatch and Call center). A crew member, a lead, dispatch or the call center can have HR too. Someone with HR alone
-  (a bookkeeper, say) sees just Payroll and Chat.
+  (a bookkeeper, say) sees just Payroll, Hours and Chat.
 - Payroll is in **More › Payroll** (a tab of its own on a computer, and for HR alone).
 
 ## Payroll settings (HR)
