@@ -25,8 +25,8 @@ const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
   ok(/^Get a quote form/.test(txt($('#view section.card h2'))) && /https:\/\/mischief503\.github\.io\/MoveCrew\/\?quote=your-company/.test(txt($('#wqLink'))) && /Sign in on the MoveCrew website to see your own\./.test(txt($('#view'))),
     L('Setup › Get a quote form: the link, and that the claude.ai copy has no company of its own'));
   click('[data-act="wq:try"]'); await sleep(15);
-  ok(!!$('#view .wqframe #wqForm') && txt($('#view .wqframe h1')) === 'Your Moving Co.' && $$('#view .wqframe label').length === 9 && $$('#wqSize option').length === 7,
-    L('Try the form: the customer’s form, with the company’s name, eight things to fill in and the hidden box'));
+  ok(!!$('#view .wqframe #wqForm') && txt($('#view .wqframe h1')) === 'Your Moving Co.' && $$('#view .wqframe label').length === 10 && !!$('#view .wqframe #wqSms') && $$('#wqSize option').length === 7,
+    L('Try the form: the customer’s form, with the company’s name, eight things to fill in, the box for texts (batch 14) and the hidden box'));
   await send();
   ok(txt($('#wqMsg')) === 'Put in your name.' && st().jobs.length === n0, L('sent empty: put in your name'));
   set('wqName', 'Nora Quinn'); set('wqPhone', '512-555-01'); await send();

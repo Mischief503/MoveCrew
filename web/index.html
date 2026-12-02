@@ -659,6 +659,10 @@ fieldset.lockfs{border:0;padding:0;margin:0;min-width:0}
 .valbox{margin:12px 0 4px;padding:10px 12px;border:var(--bw) solid var(--line);border-radius:var(--r)}
 .valbox h3{font-size:15px;margin:0 0 4px}.valbox label.check{align-items:flex-start;gap:8px}
 .sigval{margin:8px 0 0;font-size:14px;line-height:1.4}
+.wqsms{display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px;font-size:14px;line-height:1.45;font-weight:400}
+.wqsms input{width:22px;height:22px;flex:none;margin-top:2px}.wqsms a{color:inherit;text-decoration:underline}
+.wqdoc h2{font-size:17px;margin:18px 0 4px}.wqdoc p{margin:0 0 8px;line-height:1.5}
+.a2p{border-top:var(--bw) solid var(--line2);padding:8px 0}.a2p p{margin:4px 0 0;font-size:14px;overflow-wrap:anywhere}
 .sigbill{margin:12px 0;padding:10px 12px;border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--card)}
 .sigbill h3{font-size:16px;margin:0 0 4px}.sigbill .hint{margin:6px 0 0}
 .alert .tx b{display:block;font-size:14.5px;font-weight:var(--w-mid)}
@@ -1490,6 +1494,7 @@ function css(){
   // a phone set to dark: last, so it wins over the light rules above (the box was white with light text)
   '#login.wqpage,#login.wqpage .box{background:#F5F6F8;color:#141B2D}#login.wqpage .box{background:#fff;border-color:#E7EAF0;max-width:440px}#login.wqpage{align-items:flex-start}'+
   '#login.wqpage input,#login.wqpage select,#login.wqpage textarea{background:#fff;color:#141B2D;border-color:#CBD2DD}#login.wqpage .wq label{font-size:13px;opacity:1;margin:12px 0 4px}'+
+  '#login.wqpage .wq label.wqsms{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400;line-height:1.45;margin:16px 0 8px}#login.wqpage .wq label.wqsms b{font-weight:700}#login.wqpage .wqsms input{width:22px;height:22px;min-height:0;padding:0;flex:none;margin-top:2px}#login.wqpage .wqsms a{color:inherit}'+
   '@media (prefers-color-scheme:dark){#login{background:#0E1422;color:#ECEFF5}#login .box{background:#151D30;border-color:#243049}#login input{background:#0E1422;color:#ECEFF5;border-color:#243049}#login button.org{border-color:#243049}#login .msg.bad{color:#FF8A80}#login .msg.ok{color:#5BE39A}}';
   document.head.appendChild(s);
 }
@@ -1937,10 +1942,11 @@ function webQuoteStart(){
   if(!el){el=document.createElement('div');el.id='login';document.body.appendChild(el)}
   el.className='wqpage';
   var shown=Date.now(),co='';
-  el.innerHTML='<div class="box">'+window.webQuoteHtml('')+'</div>';
+  var wl='?privacy='+webQuote,wt='?terms='+webQuote;
+  el.innerHTML='<div class="box">'+window.webQuoteHtml('',{privacy:wl,terms:wt})+'</div>';
   if(window.tallySplashDone)window.tallySplashDone();
   webQuotePost({probe:true}).then(function(r){
-    if(r&&r.ok&&r.company){co=r.company;var h=el.querySelector('#wqCo');if(h)h.textContent=co;try{document.title=co+': Get a moving quote'}catch(e){}}
+    if(r&&r.ok&&r.company){co=r.company;var h=el.querySelector('#wqCo');if(h)h.textContent=co;var sb0=el.querySelector('.wqsms');if(sb0)sb0.outerHTML=window.webQuoteSms(co,{privacy:wl,terms:wt});try{document.title=co+': Get a moving quote'}catch(e){}}
     else if(r&&r.ok===false){var b0=el.querySelector('.box');b0.innerHTML='<div class="wq"><h1>Get a moving quote</h1><p class="wqsub"></p></div>';b0.querySelector('.wqsub').textContent=r.message||'This form is not taking requests right now.'}
   });
   el.addEventListener('submit',function(e){
@@ -1956,11 +1962,28 @@ function webQuoteStart(){
     });
   });
 }
+// the company's privacy policy and texting terms (batch 14): ?privacy=<company>, ?terms=<company>, nobody signed in
+var webDoc=(function(){try{var m=/[?&](privacy|terms)=([0-9A-Fa-f-]{36})(?:&|$)/.exec(location.search);return m?{k:m[1],org:m[2]}:null}catch(e){return null}})();
+function webDocStart(){
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',webDocStart,{once:true});return}
+  css();
+  if(!el){el=document.createElement('div');el.id='login';document.body.appendChild(el)}
+  el.className='wqpage';window.webDocOrg=webDoc.org;
+  el.innerHTML='<div class="box"><p class="wqsub">Loading…</p></div>';
+  if(window.tallySplashDone)window.tallySplashDone();
+  fetch(CFG.url.replace(/\/+$/,'')+'/functions/v1/tally-twilio/lead',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.anonKey},body:JSON.stringify({org:webDoc.org,probe:true})})
+    .then(function(r){return r.json()}).catch(function(){return null}).then(function(r){
+      var b=el.querySelector('.box');
+      if(!r||!r.ok||!r.company){b.innerHTML='<div class="wq"><h1>'+(webDoc.k==='terms'?'Texting terms':'Privacy policy')+'</h1><p class="wqsub"></p></div>';b.querySelector('.wqsub').textContent=(r&&r.message)||'This page didn’t load. Try again in a minute.';return}
+      b.innerHTML=window.webDocHtml(webDoc.k,r.company,r.line||'');try{document.title=r.company+': '+(webDoc.k==='terms'?'Texting terms':'Privacy policy')}catch(e){}
+    });
+}
 document.documentElement.classList.add('pre-auth');
 if(webQuote)webQuoteStart();
+else if(webDoc)webDocStart();
 else sb.auth.getSession().then(function(r){onSession(r.data&&r.data.session)});
 sb.auth.onAuthStateChange(function(ev,session){
-  if(webQuote)return;   // the Get a quote page stays what it is, whoever is signed in on this browser
+  if(webQuote||webDoc)return;   // the Get a quote page and the policies stay what they are, whoever is signed in on this browser
   if(ev==='SIGNED_IN')onSession(session);
   if(ev==='SIGNED_OUT'){me={id:'',email:'',role:'',staff:'',isOwner:false,canEdit:false};showLogin()}
 });
@@ -5527,6 +5550,7 @@ function renderQuote(){
      fld('Start time','<input data-d="time" type="time" value="'+dv('time')+'">')+
      '<div class="span2 hint" id="dayNote" aria-live="polite" style="margin:-2px 0 2px"></div>'+
      (!jt&&moveKind(d,S)==='long'?'<p class="span2 hint" style="margin:0">Long distance: the delivery window and day are under the price.</p>':qDaysHtml(d,S))+
+     '<label class="check span2"><input type="checkbox" data-d="sms"'+(d.sms&&d.sms.ok?' checked':'')+'> They said yes to texts about their move'+(d.sms&&d.sms.how==='web'?' (on your website)':'')+'</label>'+
      fld(jt?R[0][1]:'Pickup address','<input data-d="from" value="'+dv('from')+'">','span2')+
      (R.length>1?fld(jt||stoToIs(d)?R[1][1]:'Delivery address','<input data-d="to" value="'+dv('to')+'">','span2'):'')+
      (jt?'':fld(S.shopAddress?'Pickup to delivery (miles)':'Distance (miles)','<input data-d="miles" type="number" inputmode="decimal" value="'+dv('miles')+'">'))+
@@ -5910,7 +5934,7 @@ function renderSheet(){
    '<div class="sec" data-meta="'+esc(secMeta(j,'cust'))+'"><h3>Customer and route</h3><div class="grid2 stack">'+
      fld('Name','<input data-j="name" value="'+esc(jv(j,'name'))+'">')+
      fld('Phone','<input data-j="phone" type="tel" value="'+esc(jv(j,'phone'))+'">')+
-     (j.d.phone?'<div class="span2"><button class="btn" data-act="call:cust" data-id="'+j.id+'">Call '+esc(j.d.name||'the customer')+'</button></div>':'')+
+     (j.d.phone?'<div class="span2"><button class="btn" data-act="call:cust" data-id="'+j.id+'">Call '+esc(j.d.name||'the customer')+'</button></div>':'')+smsLineHtml(j)+
      fld('Email (they sign in with it to see their move)','<input data-j="email" type="email" inputmode="email" autocapitalize="off" spellcheck="false" value="'+esc(jv(j,'email'))+'">','span2')+custInviteHtml(j)+
      fld(addrRoles(j)[0][1],'<input data-j="from" value="'+esc(jv(j,'from'))+'">','span2')+
      (addrRoles(j).length>1?fld(addrRoles(j)[1][1],'<input data-j="to" value="'+esc(jv(j,'to'))+'">','span2'):'')+
@@ -7846,7 +7870,7 @@ function salesSheetTop(j){
    the hosted block shows it before sign-in) and it lands in Sales as a new lead. Setup › Get a quote form has the link
    and shows the form; in the claude.ai copy, trying it makes a lead here. */
 var WEB_SIZES=[['s1','Studio or 1 bedroom'],['b2','2 bedrooms'],['b3','3 bedrooms'],['b4','4 or more bedrooms'],['office','An office'],['few','A few items']];
-function webQuoteHtml(co){
+function webQuoteHtml(co,links){
   var f=function(id,label,type,more){return '<label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'"'+(more||'')+'>'};
   return '<div class="wq"><h1 id="wqCo">'+esc(co||'Get a moving quote')+'</h1><p class="wqsub">Tell us about your move, and we’ll call you with a price.</p>'+
     '<form id="wqForm" novalidate>'+
@@ -7859,13 +7883,52 @@ function webQuoteHtml(co){
       '<label for="wqSize">How big is the move? <small>(optional)</small></label><select id="wqSize"><option value="">Pick one</option>'+WEB_SIZES.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select>'+
       '<label for="wqNote">Anything we should know? <small>(optional)</small></label><textarea id="wqNote" rows="3" maxlength="600" placeholder="Stairs, a piano, a day that’s set…"></textarea>'+
       '<div class="wqhp" aria-hidden="true"><label for="wqSite">Leave this empty</label><input id="wqSite" type="text" tabindex="-1" autocomplete="off"></div>'+
+      smsBoxHtml(co,links)+
       '<button type="submit" id="wqSend">Send</button><div class="msg" id="wqMsg" role="status" aria-live="polite"></div>'+
-    '</form><p class="wqfine">Your number is only for calling or texting you about your move.</p></div>';
+    '</form><p class="wqfine">Your number is only for calling you about your move, and texting you if you tick the box.</p></div>';
+}
+/* ---------- texting consent, and the pages the carriers ask for (batch 14, first part, Nov 30) ----------
+   US carriers only pass a company's texts once its campaign is registered (A2P 10DLC), and since June 2026 the
+   registration needs a public privacy policy and texting terms, and the words next to the box where customers say yes
+   (the company's name, what it texts, how often, "Message and data rates may apply", STOP and HELP). Each company gets
+   both pages on the MoveCrew website (?privacy=<company>, ?terms=<company>: webDocHtml), its Get a quote form has the
+   box (unticked: a yes isn't needed to get a quote), the office ticks "They said yes to texts" on a quote booked by
+   phone, and Setup › Texts and calls › Texting approval has what to paste into Twilio's form. The yes is kept on the
+   job (d.sms {ok, at, how: 'web'|'office', by}). */
+// the job sheet, under the phone: their yes to texts, or that there isn't one yet
+function smsLineHtml(j){var x=j.d&&j.d.sms;if(!j.d||!j.d.phone)return '';return '<p class="hint span2" style="margin:-2px 0 2px">'+(x&&x.ok?'Said yes to texts about their move'+(x.how==='web'?', on your website':x.by?', to '+esc(x.by):'')+(x.at?', '+esc(fmtStamp(x.at)):'')+'.':'No yes to texts on record. Tick it on the quote when they say yes.')+'</p>'}
+function smsTalk(co){return (co||'We')+' will text this number about your quote, your move day and your bill: usually 2 to 6 texts a move. Message and data rates may apply. Reply STOP to stop, or HELP for help.'}
+function webDocLink(k){var o=window.TALLY_ORG_KEY;return custSite()+'?'+k+'='+(o&&o!=='none'?o:'your-company')}
+// the box on the Get a quote form; links: {privacy, terms} (the website's own pages)
+function smsBoxHtml(co,links){
+  var a=function(u,t){return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+t+'</a>':t};
+  return '<label class="wqsms" for="wqSms"><input type="checkbox" id="wqSms"><span><b>Text me about my quote and move.</b> '+esc(smsTalk(co))+' '+a(links&&links.privacy,'Privacy policy')+' · '+a(links&&links.terms,'Texting terms')+'</span></label>';
+}
+// the two pages, for a company: k 'privacy' or 'terms'; line: the company line, written for people, or ''
+function webDocHtml(k,co,line){
+  co=String(co||'Your moving company');var call=line?'call or text us at '+esc(line):'call us';
+  var h=function(t){return '<h2>'+t+'</h2>'},pp=function(t){return '<p>'+t+'</p>'},upd='<p class="wqfine">Updated November 30, 2026.</p>';
+  if(k==='terms')return '<div class="wq wqdoc"><h1>'+esc(co)+': texting terms</h1>'+
+    pp('These are the terms for texts from '+esc(co)+'. You get them only if you said yes: on our Get a quote form, or when you booked with us by phone.')+
+    h('What we text')+pp('Your quote, scheduling and your move day (for example, when your crew is on the way), your bill and receipts, and answers when you text us.')+
+    h('How often')+pp('It depends on your move: usually 2 to 6 texts a move.')+
+    h('Cost')+pp('Message and data rates may apply.')+
+    h('Stop or get help')+pp('Reply <b>STOP</b> at any time to stop, and we send one text to say so. Reply <b>HELP</b> for help, or '+call+'.')+
+    h('Carriers')+pp('Carriers aren’t liable for texts that are late or don’t arrive.')+
+    h('Your information')+pp('See our <a href="?privacy='+esc(window.webDocOrg||'')+'">privacy policy</a>. We don’t share your number, or your yes to texts, with anyone for their marketing.')+upd+'</div>';
+  return '<div class="wq wqdoc"><h1>'+esc(co)+': privacy policy</h1>'+
+    pp('This is how '+esc(co)+' handles what you tell us when you ask for a quote, book a move or store with us.')+
+    h('What we keep')+pp('Your name, phone number and email, the addresses of your move, what’s moving (and pictures of it, if we store it), the day and time, your signatures on our forms, and what you pay. Card payments go through Stripe or Square: we never see or keep your full card number.')+
+    h('What we use it for')+pp('To quote, plan and do your move, to bill you, and to keep you posted by phone, text or email.')+
+    h('Texts')+pp('If you said yes to texts, we text you about your quote, your move day and your bill from our company number (see our <a href="?terms='+esc(window.webDocOrg||'')+'">texting terms</a>). Reply STOP to stop. No mobile information is shared with third parties or affiliates for marketing or promotional purposes. Your yes to texts and the number you gave are not shared with anyone.')+
+    h('Who else sees it')+pp('Only the services that run our business: our moving software (MoveCrew, hosted on Supabase), our texts and calls (Twilio), our emails, and card payments (Stripe or Square), and only to do that. We don’t sell your information.')+
+    h('How long we keep it')+pp('As long as we need it for your move, our records and the law.')+
+    h('Your choices')+pp('To see, fix or delete what we have about you, '+call+'.')+upd+'</div>';
 }
 // what was typed, checked as the server checks it: {data} or {err, field}
 function webQuoteRead(root,shown){
   var g=function(id){var x=root.querySelector('#'+id);return x?String(x.value||'').trim():''};
-  var d={name:g('wqName'),phone:g('wqPhone'),email:g('wqEmail'),from:g('wqFrom'),to:g('wqTo'),date:g('wqDate'),size:g('wqSize'),note:g('wqNote'),hp:g('wqSite'),ms:Date.now()-(shown||0)};
+  var sx=root.querySelector('#wqSms'),d={name:g('wqName'),phone:g('wqPhone'),email:g('wqEmail'),from:g('wqFrom'),to:g('wqTo'),date:g('wqDate'),size:g('wqSize'),note:g('wqNote'),hp:g('wqSite'),sms:!!(sx&&sx.checked),ms:Date.now()-(shown||0)};
   if(!d.name)return {err:'Put in your name.',field:'wqName'};
   if(d.phone.replace(/\D/g,'').length<10)return {err:'Put in a phone number we can call you at.',field:'wqPhone'};
   if(d.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))return {err:'That email doesn’t look right. Fix it, or leave it empty.',field:'wqEmail'};
@@ -7874,9 +7937,9 @@ function webQuoteRead(root,shown){
   return {data:d};
 }
 function webQuoteDone(co,d){
-  return '<div class="wq wqdone"><h1>Thanks, '+esc(String(d.name||'').split(' ')[0])+'.</h1><p class="wqsub">'+esc(co||'The moving company')+' has your move and will call you soon at '+esc(fmtPhone(d.phone))+'.</p></div>';
+  return '<div class="wq wqdone"><h1>Thanks, '+esc(String(d.name||'').split(' ')[0])+'.</h1><p class="wqsub">'+esc(co||'The moving company')+' has your move and will call you soon at '+esc(fmtPhone(d.phone))+(d.sms?'. They’ll text you there about your move too.':'.')+'</p></div>';
 }
-window.webQuoteHtml=webQuoteHtml;window.webQuoteRead=webQuoteRead;window.webQuoteDone=webQuoteDone;
+window.webQuoteHtml=webQuoteHtml;window.webQuoteRead=webQuoteRead;window.webQuoteDone=webQuoteDone;window.webDocHtml=webDocHtml;window.webQuoteSms=smsBoxHtml;
 // the company's link: the MoveCrew website with its company (the claude.ai copy has no company of its own)
 function webQuoteLink(){var o=window.TALLY_ORG_KEY;return custSite()+'?quote='+(o&&o!=='none'?o:'your-company')}
 // Setup › Get a quote form
@@ -7886,7 +7949,7 @@ function webFormCard(){
     '<div class="note"><b>Your link</b><br><span id="wqLink" style="overflow-wrap:anywhere">'+esc(u)+'</span>'+(here?'':'<br><small>Sign in on the MoveCrew website to see your own.</small>')+'</div>'+
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="wq:copy">Copy the link</button><button class="btn" data-act="wq:try" aria-expanded="'+!!ui.wqTry+'">'+(ui.wqTry?'Hide the form':'Try the form')+'</button></div>'+
     '<p class="hint">Put it on your website (a “Get a quote” button), your Google Business Profile and your Facebook page. Someone who asks again while their lead is open goes on the same lead.</p>'+
-    (ui.wqTry?'<div class="wqframe">'+(ui.wqDone?webQuoteDone(state.settings.company,ui.wqDone)+'<div class="row" style="margin-top:10px"><button class="btn" data-act="wq:sales">See it in Sales</button><button class="btn" data-act="wq:again">Try it again</button></div>':webQuoteHtml(state.settings.company))+'</div>'+
+    (ui.wqTry?'<div class="wqframe">'+(ui.wqDone?webQuoteDone(state.settings.company,ui.wqDone)+'<div class="row" style="margin-top:10px"><button class="btn" data-act="wq:sales">See it in Sales</button><button class="btn" data-act="wq:again">Try it again</button></div>':webQuoteHtml(state.settings.company,{privacy:webDocLink('privacy'),terms:webDocLink('terms')}))+'</div>'+
       (here?'<p class="hint">This is what your customers see. Sending it here makes a real lead in Sales, as the link does.</p>':'<p class="hint">This is what your customers see. In this copy, Send makes a sample lead in Sales.</p>'):'')+
     '</section>';
 }
@@ -7897,7 +7960,8 @@ function webTrySend(form){
   var d=v.data,now=Date.now();
   var dd=Object.assign(blankDraft(),{name:d.name,phone:d.phone,email:d.email,source:'Website',moveDate:d.date,time:'',from:d.from,to:d.to,
     notes:[d.size?'Home: '+((WEB_SIZES.filter(function(x){return x[0]===d.size})[0]||[0,''])[1]).toLowerCase():'',d.note?'From the website: '+d.note:''].filter(Boolean).join('\n')});
-  var j=newJob(dd,state.settings,'lead');j.sales={web:{at:now}};logEv(j,'Asked for a quote on the website (tried in Setup)');
+  if(d.sms)dd.sms={ok:true,at:now,how:'web'};
+  var j=newJob(dd,state.settings,'lead');j.sales={web:{at:now}};logEv(j,'Asked for a quote on the website (tried in Setup)'+(d.sms?', and said yes to texts':''));
   state.jobs.push(j);save();ui.wqDone=d;renderSettings();renderTabs();toast('A new lead from the form. It’s in Sales.');
 }
 document.addEventListener('submit',function(e){
@@ -11785,6 +11849,22 @@ function commsSection(j){
     (commsReady()?'':'<p class="hint">The company line is not connected, so nothing new will be sent.</p>')+body+
     '<button class="btn sm" style="margin-top:6px" data-act="comms:refresh">Refresh</button></div>';
 }
+// what to paste into Twilio's campaign form (A2P 10DLC), with Copy on each
+function a2pHtml(){
+  var S=state.settings,co=S.company||'Your company',here=!!(window.TALLY_ORG_KEY&&window.TALLY_ORG_KEY!=='none');
+  var R=[['Privacy policy URL',webDocLink('privacy')],['Terms and conditions URL',webDocLink('terms')],
+    ['Campaign description',co+' texts its own customers about their quotes, moving days (for example, when the crew is on the way) and bills, and its own crew about their jobs (assignments, schedule changes, signatures waiting), and forwards customers’ texts and missed calls to its office staff.'],
+    ['How people opt in','Customers tick “Text me about my quote and move” on our Get a quote form ('+webQuoteLink()+'), which says: “'+smsTalk(co)+'”, with links to our privacy policy and texting terms; or they say yes when they book with us by phone, and the office records it on the quote. Employees agree to job texts when they’re hired.'],
+    ['Opt-in words',smsTalk(co)],
+    ['Sample message 1',co+': Hi Sam, your moving quote is $1,065 for Thu Nov 19 at 9:00 AM (3 movers, about 5 hours). Reply here with any questions. Reply STOP to opt out.'],
+    ['Sample message 2',co+': Hi Priya, your move crew is on the way and should arrive in about 30 minutes, around 8:35 AM.'],
+    ['Sample message 3',co+': You’re on Priya Nair, Sat Oct 4 at 8:00 AM. Pickup 418 Oak St, Austin. Truck Box 1 (26 ft). Lead Marcus. Reply STOP to opt out.']];
+  return '<details class="acc" data-k="a2p"'+(ui.open.a2p?' open':'')+'><summary><span>Texting approval</span><small>What to paste into Twilio’s campaign form</small></summary><div class="acc-body">'+
+    '<p class="hint">US carriers only pass a company’s texts once Twilio has its brand and campaign registered (Messaging › Regulatory Compliance). The campaign form asks for these; copy each one in.'+(here?'':' Sign in on the MoveCrew website to see your own links.')+'</p>'+
+    R.map(function(r,i){return '<div class="a2p"><div class="row between"><b>'+esc(r[0])+'</b><button class="btn sm ghost" data-act="a2p:copy" data-i="'+i+'">Copy</button></div><p id="a2p_'+i+'">'+esc(r[1])+'</p></div>'}).join('')+
+    '<p class="hint">Use case: Low Volume Mixed. Tick that the messages have opt-out words: the first text each number gets ends with “Reply STOP to opt out.”, and Twilio answers STOP and HELP itself.</p></div></details>';
+}
+function a2pText(i){var el=document.getElementById('a2p_'+i);return el?el.textContent:''}
 function commsCard(){
   var S=state.settings,C=S.comms||{alerts:{},ring:[]};
   if(window.tallyComms&&sync.isAdmin&&!C.appUrl&&/^https:$/.test(location.protocol)&&!/androidplatform\.net$/.test(location.hostname)){C.appUrl=location.origin+location.pathname;save()}
@@ -11796,7 +11876,7 @@ function commsCard(){
   var ring=Array.isArray(C.ring)&&C.ring.length?C.ring:(S.office||[]).map(function(o){return o.name});
   var chips=people.map(function(x){var on=ring.indexOf(x.name)>=0;return '<button class="chip'+(on?' on':'')+'" data-act="st:ring" data-n="'+esc(x.name)+'" aria-pressed="'+on+'">'+esc(x.name)+'</button>'}).join('')||'<p class="hint">Add phone numbers to people in Crew and Office staff first.</p>';
   var missing=directory().filter(function(x){return !x.phone}).map(function(x){return x.name});
-  return '<section class="card"><h2>Texts and calls</h2>'+status+commsToggles(C)+
+  return '<section class="card"><h2>Texts and calls</h2>'+status+a2pHtml()+commsToggles(C)+
     '<div class="f" style="margin-top:12px"><span>When a customer calls the company line, ring</span></div><div class="chips">'+chips+'</div>'+
     (Array.isArray(C.ring)&&C.ring.length?'':'<p class="hint" style="margin-top:-4px">Nobody picked, so the office staff ring.</p>')+
     (missing.length?'<p class="hint">No phone number for '+esc(missing.join(', '))+', so they will not get texts.</p>':'')+
@@ -13648,6 +13728,8 @@ document.addEventListener('click',function(e){
     case 'sl:send':{var ssj=byId(t.dataset.id),sst=$('#slTx_'+t.dataset.id),ssv=sst?String(sst.value).trim():'';if(!ssj||!window.tallyComms||!window.tallyComms.salesText)break;
       if(!ssv){toast('Write the text first.');if(sst)sst.focus();break}
       t.disabled=true;window.tallyComms.salesText(ssj.id,ssv).then(function(r){t.disabled=false;toast((r&&r.message)||'The text did not go out.');if(r&&r.ok){var e2=$('#slTx_'+ssj.id);if(e2)e2.value='';commsLoadLog(ssj.id)}}).catch(function(){t.disabled=false;toast('The text did not go out. Check the connection and try again.')});break}
+    case 'a2p:copy':{var ai=t.dataset.i,at=a2pText(ai),asel=function(){var x=$('#a2p_'+ai);if(x)try{var rg=document.createRange();rg.selectNodeContents(x);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)}catch(y){}toast('Selected. Copy it from here.')};
+      try{navigator.clipboard.writeText(at).then(function(){toast('Copied.')},asel)}catch(x){asel()}break}
     case 'wq:copy':{var wu=webQuoteLink(),selW=function(){var x=$('#wqLink');if(x)try{var rg=document.createRange();rg.selectNodeContents(x);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(rg)}catch(y){}toast('Selected. Copy it from here.')};
       try{navigator.clipboard.writeText(wu).then(function(){toast('Link copied.')},selW)}catch(x){selW()}break}
     case 'wq:try':ui.wqTry=!ui.wqTry;ui.wqDone=null;ui.wqShown=Date.now();renderSettings();break;
@@ -13932,6 +14014,7 @@ document.addEventListener('input',function(e){
   else if(t.dataset.dday!==undefined){var qdd=state.draft,qk=+t.dataset.dday;qdd.days=(Array.isArray(qdd.days)?qdd.days:[]).map(function(x){return Object.assign({},x)});if(qdd.days[qk]){qdd.days[qk][t.dataset.k]=t.value;save();updateQuote()}}
   else if(t.dataset.ld!==undefined){ldInput(t)}
   else if(t.dataset.d==='moveKind'){state.draft.moveKind=t.value;ldSync(state.draft,S);save();renderQuote()}
+  else if(t.dataset.d==='sms'){state.draft.sms=t.checked?{ok:true,at:Date.now(),how:'office',by:myName()||'Office'}:null;save()}
   else if(t.dataset.d==='val'){state.draft.val=t.value==='full'?'full':'basic';save();renderQuote()}
   else if(t.dataset.d!==undefined){state.draft[t.dataset.d]=t.type==='checkbox'?t.checked:t.value;ldSync(state.draft,S);if(t.dataset.d==='moveDate')renderDayNote();if(t.dataset.d==='miles'){state.draft.milesAuto=false;renderDistNote()}if(t.dataset.d==='milesOut'||t.dataset.d==='milesBack'){state.draft.shopManual=Object.assign({},state.draft.shopManual);state.draft.shopManual[t.dataset.d==='milesOut'?'out':'back']=true;renderShopNote()}save();updateQuote()}
   else if(t.dataset.dcf){state.draft.custom[t.dataset.dcf]=t.value;save()}
@@ -14066,7 +14149,7 @@ else if(location.hash==='#sos')ui.sosWant=true;   // the link in an emergency te
 (function migrate11(){if(window.claude&&typeof window.claude.use==='function')return;var n=0;state.jobs.forEach(function(j){if((crewAdjs(j).length||/^c[34]:/.test(String(j.clockSig||'')))&&clockStale(j)){rebill(j,'worked out again');n++}});if(n)save()})();
 (function migrate9(){var h=state.ui.sosHide||{},n=Date.now();Object.keys(h).forEach(function(k){if(!(n-h[k]<864e5))delete h[k]});state.ui.sosHide=h})();
 applyTheme();chatInit();syncBoot();render();resumeGeo();commsBaseline();
-if(window.__TALLY_TEST)window.__tally={state:function(){return state},sync:sync,chat:chat,save:save,syncOut:syncOut,jobDoc:jobDoc,comms:comms,ui:ui,people:people,loadPeople:loadPeople,pay:pay,qrSvg:qrSvg,sos:sos,sosSync:sosSync,sosAll:sosAll,sosRefresh:sosRefresh,calc:calc,moveKind:moveKind,kindLine:kindLine,clockBill:clockBill,clockSig:clockSig,bidActual:bidActual,conflictsFor:conflictsFor,paidToday:paidToday,crewMs:crewMs,shiftMs:shiftMs,render:render,themes:THEMES,varsFor:varsFor,contrastOf:contrastOf,needsSched:needsSched,jobTrucks:jobTrucks,trucksNoDriver:trucksNoDriver,canDrive:canDrive,defaultSettings:defaultSettings,rqBuild:rqBuild,rqKey:rqKey,rqItemsArr:rqItemsArr,docToJob:docToJob,canon:canon,mvAdd:mvAdd,billHours:billHours,clockRows:clockRows,clockStale:clockStale,schedRecs:schedRecs,schedOf:schedOf,dayLoad:dayLoad,dirApply:dirApply,openJob:openJob,billCrewAt:billCrewAt,mvRate:mvRate,applyClock:applyClock,mvSummary:mvSummary,billOld:billOld,mvUndo:mvUndo,backTry:backTry,crewForm:crewForm,crewReq:crewReq,crewShort:crewShort,crewShortN:crewShortN,crewPut:crewPut,formsPending:formsPending,planDay:planDay,fitAt:fitAt,fitTimes:fitTimes,needOf:needOf,nextRoom:nextRoom,deskLoad:deskLoad,deskRecs:deskRecs,deskCos:deskCos,dayPlanOf:dayPlanOf,moversOn:moversOn,rateCardOf:rateCardOf,hmMin:hmMin,minHm:minHm,dayLoadIn:dayLoadIn,loadWords:loadWords,availWords:availWords,carryDraft:carryDraft,fitIn:fitIn,slotWords:slotWords,slotNo:slotNo,fitWhy:fitWhy,custMoveOf:custMoveOf,emailKey:emailKey,walkLink:walkLink,walkVidsHtml:walkVidsHtml,walkCalls:walkCalls,walkDueC:walkDueC,walkAdopt:walkAdopt,walkSweepSoon:walkSweepSoon,walkW:walkW,wk:function(){return wk},custSurveyHtml:custSurveyHtml,walkMinsW:walkMinsW,custMoves:custMoves,custPeople:custPeople,custStage:custStage,custDueNow:custDueNow,csTipAmt:csTipAmt,tipsOf:tipsOf,custBookWhy:custBookWhy,custCur:custCur,custCrewForm:custCrewForm,crewWhen:crewWhen,reqOpen:reqOpen,reqRange:reqRange,tipAskJ:tipAskJ,flowTipAsk:flowTipAsk,flowTipAmt:flowTipAmt,csAgainWhy:csAgainWhy,custCatalog:custCatalog,totalOf:totalOf,jobDiff:jobDiff,ccQuotes:ccQuotes,salesStage:salesStage,salesLine:salesLine,salesReport:salesReport,salesMissed:salesMissed,jobName:jobName,webQuoteRead:webQuoteRead,leadNotice:leadNotice,ringPoll:ringPoll,ringShow:ringShow,salesRunsOut:salesRunsOut,commOf:commOf,surveyOf:surveyOf,surveyText:surveyText,quoteUntil:quoteUntil,salesBodyC:salesBodyC,custCardHtml:custCardHtml,custNextHtml:custNextHtml,payrollData:payrollData,paySheets:paySheets,xlsxBook:xlsxBook,csvOf:csvOf,tsvOf:tsvOf,periodOf:periodOf,lastPeriod:lastPeriod,periodStep:periodStep,payCfg:payCfg,splitCents:splitCents,tipShares:tipShares,jobOwnMs:jobOwnMs,hrHas:hrHas,canHR:canHR,hrOnly:hrOnly,payUi:payUi,crc32:crc32,sidesOf:sidesOf,rateCardHtml:rateCardHtml,balOf:balOf,money:money,takePhotos:takePhotos,phonePhotos:phonePhotos,shrink:shrink,phone:phone,claimsOf:claimsOf,claimAdd:claimAdd,claimSet:claimSet,releasedOf:releasedOf,custClaimOk:custClaimOk,claimsCard:claimsCard,custClaimsHtml:custClaimsHtml,csClaimGo:csClaimGo,docToJob2:docToJob,truckDueAlerts:truckDueAlerts,jobDays:jobDays,onDate:onDate,daySpans:daySpans,dayHoursOf:dayHoursOf,splitHours:splitHours,minusPauses:minusPauses,endDay:endDay,resumeDay:resumeDay,jobPaused:jobPaused,dayNow:dayNow,canEndDay:canEndDay,setDays:setDays,laterDayMiss:laterDayMiss,blockOfDay:blockOfDay,jobTypeOf:jobTypeOf,laborKindOf:laborKindOf,crewOnly:crewOnly,priced:priced,addrRoles:addrRoles,routeWords:routeWords,invoiceJob:invoiceJob,invDue:invDue,invState:invState,invSweep:invSweep,invLine:invLine,termsOf:termsOf,packDayFrom:packDayFrom,setStatus:setStatus,phaseNext:phaseNext,custKindHtml:custKindHtml,opt:opt,blankDraft:blankDraft,finishNow:finishNow,ldSync:ldSync,ldRateFor:ldRateFor,addrState:addrState,ldInter:ldInter,roadDays:roadDays,ldNow:ldNow,ldWeigh:ldWeigh,ldWeightBill:ldWeightBill,ldBilledLater:ldBilledLater,ldCustInfo:ldCustInfo,custLdHtml:custLdHtml,ldDayAlerts:ldDayAlerts,flowAmtNow:flowAmtNow,stoIs:stoIs,stoOf:stoOf,stoCfg:stoCfg,stoSweep:stoSweep,stoFrom:stoFrom,stoClose:stoClose,stoReopen:stoReopen,stoBills:stoBills,stoDueSince:stoDueSince,stoLate:stoLate,stoMonthly:stoMonthly,stoCustInfo:stoCustInfo,stoBillDates:stoBillDates,stoNext:stoNext,stoOutJob:stoOutJob,stoNewAcct:stoNewAcct,stoAlerts:stoAlerts,stoUsedBy:stoUsedBy,stoReportCard:stoReportCard,stoSetVaults:stoSetVaults,stoPriceOf:stoPriceOf,stoLock:stoLock,stoUnitLine:stoUnitLine,stoCap:stoCap,stoSuggest:stoSuggest,canRefund:canRefund,refundLeft:refundLeft,siOn:siOn,siAll:siAll,siUnits:siUnits,siTake:siTake,siNextN:siNextN,siCan:siCan,siMove:siMove,guideSteps:guideSteps,guideCount:guideCount,isDish:isDish,dishMinOf:dishMinOf,catalogUp:catalogUp,crewFor:crewFor,packersFor:packersFor,pdNights:pdNights,billLock:billLock,valOf:valOf,valShort:valShort,valCust:valCust,billOpen:billOpen,billSig:billSig,billLockWords:billLockWords,coQueue:coQueue,coReady:coReady,coDo:coDo,coReopen:coReopen,reviewText:reviewText,allowedTabs:allowedTabs,pdOf:pdOf,pdWords:pdWords,pdNightDates:pdNightDates,pdMotelSet:pdMotelSet,pdBill:pdBill,mapHref:mapHref,stoAsk:stoAsk,stoCrewOn:stoCrewOn,stoCrewUnits:stoCrewUnits,tapOn:tapOn,tapCan:tapCan,tapWhy:tapWhy,stripeWays:stripeWays,flowMethodStripe:flowMethodStripe,stoAutoTick:stoAutoTick,stoCardName:stoCardName,custStoCard:custStoCard,stoTick:stoTick,stripeCards:stripeCards,stoPlanFor:stoPlanFor,stoPlanOf:stoPlanOf,stoHeldBy:stoHeldBy,stoOpenFor:stoOpenFor,stoToIs:stoToIs,stoPlanCust:stoPlanCust,stoSweep:stoSweep,sheetKindLine:sheetKindLine,stoCrewLine:stoCrewLine,stoNewJob:stoNewJob,stoFree:stoFree,custDetailsHtml:custDetailsHtml,newJob:newJob,ldSheetSet:ldSheetSet,paidOf:paidOf,addPayment:addPayment};
+if(window.__TALLY_TEST)window.__tally={state:function(){return state},sync:sync,chat:chat,save:save,syncOut:syncOut,jobDoc:jobDoc,comms:comms,ui:ui,people:people,loadPeople:loadPeople,pay:pay,qrSvg:qrSvg,sos:sos,sosSync:sosSync,sosAll:sosAll,sosRefresh:sosRefresh,calc:calc,moveKind:moveKind,kindLine:kindLine,clockBill:clockBill,clockSig:clockSig,bidActual:bidActual,conflictsFor:conflictsFor,paidToday:paidToday,crewMs:crewMs,shiftMs:shiftMs,render:render,themes:THEMES,varsFor:varsFor,contrastOf:contrastOf,needsSched:needsSched,jobTrucks:jobTrucks,trucksNoDriver:trucksNoDriver,canDrive:canDrive,defaultSettings:defaultSettings,rqBuild:rqBuild,rqKey:rqKey,rqItemsArr:rqItemsArr,docToJob:docToJob,canon:canon,mvAdd:mvAdd,billHours:billHours,clockRows:clockRows,clockStale:clockStale,schedRecs:schedRecs,schedOf:schedOf,dayLoad:dayLoad,dirApply:dirApply,openJob:openJob,billCrewAt:billCrewAt,mvRate:mvRate,applyClock:applyClock,mvSummary:mvSummary,billOld:billOld,mvUndo:mvUndo,backTry:backTry,crewForm:crewForm,crewReq:crewReq,crewShort:crewShort,crewShortN:crewShortN,crewPut:crewPut,formsPending:formsPending,planDay:planDay,fitAt:fitAt,fitTimes:fitTimes,needOf:needOf,nextRoom:nextRoom,deskLoad:deskLoad,deskRecs:deskRecs,deskCos:deskCos,dayPlanOf:dayPlanOf,moversOn:moversOn,rateCardOf:rateCardOf,hmMin:hmMin,minHm:minHm,dayLoadIn:dayLoadIn,loadWords:loadWords,availWords:availWords,carryDraft:carryDraft,fitIn:fitIn,slotWords:slotWords,slotNo:slotNo,fitWhy:fitWhy,custMoveOf:custMoveOf,emailKey:emailKey,walkLink:walkLink,walkVidsHtml:walkVidsHtml,walkCalls:walkCalls,walkDueC:walkDueC,walkAdopt:walkAdopt,walkSweepSoon:walkSweepSoon,walkW:walkW,wk:function(){return wk},custSurveyHtml:custSurveyHtml,walkMinsW:walkMinsW,custMoves:custMoves,custPeople:custPeople,custStage:custStage,custDueNow:custDueNow,csTipAmt:csTipAmt,tipsOf:tipsOf,custBookWhy:custBookWhy,custCur:custCur,custCrewForm:custCrewForm,crewWhen:crewWhen,reqOpen:reqOpen,reqRange:reqRange,tipAskJ:tipAskJ,flowTipAsk:flowTipAsk,flowTipAmt:flowTipAmt,csAgainWhy:csAgainWhy,custCatalog:custCatalog,totalOf:totalOf,jobDiff:jobDiff,ccQuotes:ccQuotes,salesStage:salesStage,salesLine:salesLine,salesReport:salesReport,salesMissed:salesMissed,jobName:jobName,webQuoteRead:webQuoteRead,leadNotice:leadNotice,ringPoll:ringPoll,ringShow:ringShow,salesRunsOut:salesRunsOut,commOf:commOf,surveyOf:surveyOf,surveyText:surveyText,quoteUntil:quoteUntil,salesBodyC:salesBodyC,custCardHtml:custCardHtml,custNextHtml:custNextHtml,payrollData:payrollData,paySheets:paySheets,xlsxBook:xlsxBook,csvOf:csvOf,tsvOf:tsvOf,periodOf:periodOf,lastPeriod:lastPeriod,periodStep:periodStep,payCfg:payCfg,splitCents:splitCents,tipShares:tipShares,jobOwnMs:jobOwnMs,hrHas:hrHas,canHR:canHR,hrOnly:hrOnly,payUi:payUi,crc32:crc32,sidesOf:sidesOf,rateCardHtml:rateCardHtml,balOf:balOf,money:money,takePhotos:takePhotos,phonePhotos:phonePhotos,shrink:shrink,phone:phone,claimsOf:claimsOf,claimAdd:claimAdd,claimSet:claimSet,releasedOf:releasedOf,custClaimOk:custClaimOk,claimsCard:claimsCard,custClaimsHtml:custClaimsHtml,csClaimGo:csClaimGo,docToJob2:docToJob,truckDueAlerts:truckDueAlerts,jobDays:jobDays,onDate:onDate,daySpans:daySpans,dayHoursOf:dayHoursOf,splitHours:splitHours,minusPauses:minusPauses,endDay:endDay,resumeDay:resumeDay,jobPaused:jobPaused,dayNow:dayNow,canEndDay:canEndDay,setDays:setDays,laterDayMiss:laterDayMiss,blockOfDay:blockOfDay,jobTypeOf:jobTypeOf,laborKindOf:laborKindOf,crewOnly:crewOnly,priced:priced,addrRoles:addrRoles,routeWords:routeWords,invoiceJob:invoiceJob,invDue:invDue,invState:invState,invSweep:invSweep,invLine:invLine,termsOf:termsOf,packDayFrom:packDayFrom,setStatus:setStatus,phaseNext:phaseNext,custKindHtml:custKindHtml,opt:opt,blankDraft:blankDraft,finishNow:finishNow,ldSync:ldSync,ldRateFor:ldRateFor,addrState:addrState,ldInter:ldInter,roadDays:roadDays,ldNow:ldNow,ldWeigh:ldWeigh,ldWeightBill:ldWeightBill,ldBilledLater:ldBilledLater,ldCustInfo:ldCustInfo,custLdHtml:custLdHtml,ldDayAlerts:ldDayAlerts,flowAmtNow:flowAmtNow,stoIs:stoIs,stoOf:stoOf,stoCfg:stoCfg,stoSweep:stoSweep,stoFrom:stoFrom,stoClose:stoClose,stoReopen:stoReopen,stoBills:stoBills,stoDueSince:stoDueSince,stoLate:stoLate,stoMonthly:stoMonthly,stoCustInfo:stoCustInfo,stoBillDates:stoBillDates,stoNext:stoNext,stoOutJob:stoOutJob,stoNewAcct:stoNewAcct,stoAlerts:stoAlerts,stoUsedBy:stoUsedBy,stoReportCard:stoReportCard,stoSetVaults:stoSetVaults,stoPriceOf:stoPriceOf,stoLock:stoLock,stoUnitLine:stoUnitLine,stoCap:stoCap,stoSuggest:stoSuggest,canRefund:canRefund,refundLeft:refundLeft,siOn:siOn,siAll:siAll,siUnits:siUnits,siTake:siTake,siNextN:siNextN,siCan:siCan,siMove:siMove,guideSteps:guideSteps,guideCount:guideCount,isDish:isDish,dishMinOf:dishMinOf,catalogUp:catalogUp,crewFor:crewFor,packersFor:packersFor,pdNights:pdNights,billLock:billLock,webDocHtml:webDocHtml,smsTalk:smsTalk,a2pHtml:a2pHtml,valOf:valOf,valShort:valShort,valCust:valCust,billOpen:billOpen,billSig:billSig,billLockWords:billLockWords,coQueue:coQueue,coReady:coReady,coDo:coDo,coReopen:coReopen,reviewText:reviewText,allowedTabs:allowedTabs,pdOf:pdOf,pdWords:pdWords,pdNightDates:pdNightDates,pdMotelSet:pdMotelSet,pdBill:pdBill,mapHref:mapHref,stoAsk:stoAsk,stoCrewOn:stoCrewOn,stoCrewUnits:stoCrewUnits,tapOn:tapOn,tapCan:tapCan,tapWhy:tapWhy,stripeWays:stripeWays,flowMethodStripe:flowMethodStripe,stoAutoTick:stoAutoTick,stoCardName:stoCardName,custStoCard:custStoCard,stoTick:stoTick,stripeCards:stripeCards,stoPlanFor:stoPlanFor,stoPlanOf:stoPlanOf,stoHeldBy:stoHeldBy,stoOpenFor:stoOpenFor,stoToIs:stoToIs,stoPlanCust:stoPlanCust,stoSweep:stoSweep,sheetKindLine:sheetKindLine,stoCrewLine:stoCrewLine,stoNewJob:stoNewJob,stoFree:stoFree,custDetailsHtml:custDetailsHtml,newJob:newJob,ldSheetSet:ldSheetSet,paidOf:paidOf,addPayment:addPayment};
 })();
 </script>
 </body>

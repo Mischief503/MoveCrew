@@ -23,7 +23,23 @@ You'll need: the three files that came with this guide — `supabase-twilio.sql`
 
 US carriers block business texts from unregistered numbers. Calls aren't affected.
 
-**Messaging › Regulatory Compliance › A2P 10DLC** (Twilio walks you through it):
+**Messaging › Regulatory Compliance › A2P 10DLC** (Twilio walks you through it). **MoveCrew › Setup › Texts and
+calls › Texting approval** has everything the campaign form asks for, with Copy on each: your privacy policy and
+texting terms pages (since June 30, 2026 a new campaign needs both, at public links), the campaign description, how
+people opt in, the words next to the box, and sample texts. Each company's pages are on the MoveCrew website:
+`?privacy=<company>` and `?terms=<company>`, with the company's name and its company line, made for it.
+
+People opt in two ways, and MoveCrew keeps each yes on the job:
+
+- **Your Get a quote form** has *Text me about my quote and move*, unticked (nobody has to say yes to get a quote),
+  with the words the carriers want next to it: who you are, what you text, how often, "Message and data rates may
+  apply", STOP and HELP, and links to both pages.
+- **A booking by phone:** ask, and tick *They said yes to texts about their move* on the quote. The job sheet says
+  who took the yes and when, or "No yes to texts on record."
+
+The pages are plain, standard ones. Have your own lawyer look them over if you can.
+
+The steps:
 
 - **Brand:** your moving company. Choose *Low-Volume Standard* if you have an EIN — you'll send
   far fewer than its 6,000 texts a day.
@@ -32,10 +48,9 @@ US carriers block business texts from unregistered numbers. Calls aren't affecte
   an arrival-time text to the customer when their crew heads out, forwarding of customer
   texts and missed calls to our office staff, and truck-down alerts from our crews to our
   office staff."*
-- **How people opt in:** *"Employees give us their mobile number when hired and agree to receive
-  job alerts by text. Customers give us their mobile number when they book and are told we
-  will text them on moving day when the crew is on the way."* Make that true: say it when you
-  book, or put it on the quote.
+- **How people opt in:** copy it from Texting approval: customers tick the box on your Get a quote form, or say
+  yes on the phone, which the office ticks on the quote; employees agree to job texts when they're hired. Make that
+  true: ask when you book.
 - **Sample messages** (copy from what MoveCrew sends):
   - `Ace Moving: You're on Priya Nair, Sat Oct 4 at 8:00 AM. Pickup 418 Oak St, Austin. Truck Box 1 (26 ft). Lead Marcus. Reply STOP to opt out.`
   - `Ace Moving: Priya Nair moved to Mon Oct 6 at 9:30 AM (was Sat Oct 4 at 8:00 AM).`

@@ -193,6 +193,7 @@ r = await lead({ org: "0a1b2c3d-1111-4222-8333-000000000000", probe: true });
 ok(r.body.ok === false, "a company that isn't here: the same");
 r = await lead({ org: ORG, probe: true });
 ok(r.body.ok === true && r.body.company === "Ace Moving - Austin" && r.cors === "*", "the form asks whose it is: the company's name (and any website may ask)");
+ok(/^\(\d{3}\) \d{3}-\d{4}$/.test(String(r.body.line || "")), "and its company line, for its privacy and texting terms pages (batch 14): " + r.body.line);
 const opt = await fn.handle(new Request(BASE + "/lead", { method: "OPTIONS" }));
 ok(opt.status === 200 && opt.headers.get("Access-Control-Allow-Methods") === "POST, OPTIONS", "a browser's check first is answered");
 r = await lead({}, "not json");
@@ -227,7 +228,7 @@ ok(L && L.status === "lead" && /^w/.test(L.id) && L.d.name === "Lena Wu" && L.d.
   "the lead has who, where and when");
 ok(L && L.d.notes === "Home: 2 bedrooms\nFrom the website: Piano in the living room" && !(Number(L.quote.total) > 0) && L.sales && L.sales.web && L.sales.web.at > 0 && !L.sales.n,
   "the size and the note in its notes, no price yet, and New in Sales (no contact yet)");
-ok(logs(L.id).indexOf("Asked for a quote on the website") >= 0, "its activity says where it came from");
+ok(logs(L.id).indexOf("Asked for a quote on the website") >= 0 && !L.d.sms, "its activity says where it came from; the box not ticked: no yes to texts");
 const tx = sent.filter((x) => x.kind === "sms");
 ok(tx.length === 2 && tx.map((x) => x.To).sort().join() === "+15125550100,+15125550199" &&
   tx[0].Body.indexOf("Ace Moving - Austin: New lead from your website: Lena Wu, (512) 555-0150, 12 Elm St, Austin to Round Rock, " + fn.fmtDay(day) + ". It's in Sales. Call them soon.") === 0,
@@ -239,12 +240,17 @@ const n0 = sent.length;
 r = await lead(ask({ note: "Also a gun safe" }));
 ok(r.body.ok === true && jobsBy("Website").length === 1 && logs(L.id).some((e) => e === "Asked again on the website: “Also a gun safe”") && sent.length === n0,
   "asked again while it's open: on the same lead, not a second one, and no new text");
+r = await lead(ask({ note: "", sms: true }));
+const L2 = jobsBy("Website").find((x) => x.id === L.id);
+ok(r.body.ok === true && L2.d.sms && L2.d.sms.ok === true && L2.d.sms.how === "web" && L2.d.sms.at > 0 && logs(L.id).some((e) => e === "Said yes to texts, on the website"),
+  "asked again with the box ticked (batch 14): their yes to texts is kept on the lead");
 
 /* ---------- the alert switched off, and a flood ---------- */
 DB.docs.find((x) => x.org_id === ORG && x.path === "org/settings").data.comms.alerts.webLead = false;
-r = await lead(ask({ name: "Omar Ali", phone: "512-555-0151", email: "", to: "", date: "", size: "", note: "" }));
+r = await lead(ask({ name: "Omar Ali", phone: "512-555-0151", email: "", to: "", date: "", size: "", note: "", sms: true }));
 const O = jobsBy("Website").find((x) => x.d.name === "Omar Ali");
 ok(r.body.ok && O && O.d.to === "" && O.d.moveDate === "" && O.d.notes === "" && sent.length === n0, "New leads from your website off: the lead, no text");
+ok(O && O.d.sms && O.d.sms.ok === true && O.d.sms.how === "web" && logs(O.id).indexOf("Asked for a quote on the website, and said yes to texts") >= 0, "a new lead with the box ticked: its yes to texts (batch 14)");
 for (let i = 0; i < 30; i++) DB.docs.push({ org_id: ORG, path: "jobs/flood" + i, collection: "jobs", doc_id: "flood" + i, updated_at: "x", data: { id: "flood" + i, status: "lead", createdAt: Date.now() - 6e4, d: { source: "Website", phone: "" } } });
 r = await lead(ask({ name: "Bot", phone: "512-555-0152" }));
 ok(r.body.ok === false && /a lot of requests right now/.test(r.body.message), "30 in the last hour: call us instead");

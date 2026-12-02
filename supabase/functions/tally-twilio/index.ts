@@ -4740,13 +4740,16 @@ export async function webLead(b: J): Promise<J> {
   const S = await getDoc(org, "org/settings");
   if (!S) return gone;
   const co = company(S);
-  if (b.probe) return { ok: true, company: co };
+  // the form, and the company's privacy policy and texting terms pages (batch 14): its name, and its company line
+  if (b.probe) { let ln = ""; try { const L = await lineFor(org); if (L && L.phone_number) ln = fmtLine(String(L.phone_number)); } catch (_e) { /* no line yet */ } return { ok: true, company: co, line: ln }; }
   // a bot: the hidden box filled in, or sent quicker than a person can type. It's told all went well, and nothing is made.
   if (String(b.hp || "").trim() || !(Number(b.ms) >= 2500)) return { ok: true, company: co };
   const line1 = (v: unknown, n: number) => String(v || "").trim().replace(/\s+/g, " ").slice(0, n);
   const name = line1(b.name, 80), phone = line1(b.phone, 40), email = validEmail(b.email), from = line1(b.from, 200), to = line1(b.to, 200);
   const note = String(b.note || "").trim().slice(0, 600), size = WEB_SIZES[String(b.size || "")] ? String(b.size) : "";
   const date = String(b.date || ""), t = today(), now = Date.now();
+  // the box "Text me about my quote and move" (unticked to start): their yes, kept on the lead (batch 14)
+  const sms = b.sms === true ? { ok: true, at: now, how: "web" } : null;
   if (!name) return { ok: false, message: "Put in your name." };
   if (last10(phone).length < 10) return { ok: false, message: "Put in a phone number we can call you at." };
   if (String(b.email || "").trim() && !email) return { ok: false, message: "That email doesn't look right. Fix it, or leave it empty." };
@@ -4759,6 +4762,7 @@ export async function webLead(b: J): Promise<J> {
       const s = { ...mapOf(j.sales) };
       s.web = { at: now };
       j.sales = s;
+      if (sms) { j.d = { ...mapOf(j.d), sms }; addLog(j, now, "Said yes to texts, on the website"); }
       addLog(j, now, "Asked again on the website" + (note ? ": “" + note.slice(0, 80) + (note.length > 80 ? "…" : "") + "”" : ""));
       return j;
     });
@@ -4768,8 +4772,8 @@ export async function webLead(b: J): Promise<J> {
   if (lately.length >= WEB_PER_HOUR) return { ok: false, message: "We're getting a lot of requests right now. Please call us instead." };
   const id = "w" + randToken() + randToken().slice(0, 4);
   const notes = [size ? "Home: " + WEB_SIZES[size] : "", note ? "From the website: " + note : ""].filter(Boolean).join("\n");
-  const job = leadJob(id, now, S, { name, phone, email, source: "Website", moveDate: date, from, to, notes }, { web: { at: now } });
-  addLog(job, now, "Asked for a quote on the website");
+  const job = leadJob(id, now, S, { name, phone, email, source: "Website", moveDate: date, from, to, notes, ...(sms ? { sms } : {}) }, { web: { at: now } });
+  addLog(job, now, "Asked for a quote on the website" + (sms ? ", and said yes to texts" : ""));
   await rest("POST", "docs", { org_id: org, path: "jobs/" + id, collection: "jobs", doc_id: id, data: job, updated_at: nowIso() });
   // the office hears it, when the company line is set up
   try {
