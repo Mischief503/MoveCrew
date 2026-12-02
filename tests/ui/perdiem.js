@@ -169,6 +169,32 @@ const H = 36e5;
   c = T.clockBill(B); r = c.rows.find((x) => /^Overnight per diem/.test(x.label));
   ok(c.pd.n === 3 && r.amt === 225 && r.label === 'Overnight per diem: 3 movers for 1 night at $75 each a night' && r.sub === 'Quoted for 2 movers: the movers on the job' && rsum(c) === c.total,
     L('3 put on it: the per diem for 3 (' + r.amt + '), as the hours are, “Quoted for 2 movers: the movers on the job”'));
+
+  /* ---------------- per diem extras (batch 21): the crew's own amount, and the motel's cost ---------------- */
+  await go('settings', 'options'); await sleep(10);
+  ok($('[data-s="perDiemCrew"]') && /On the crew’s paychecks, each mover each night/.test($('[data-s="perDiemCrew"]').closest('label, .fld, div').textContent), L('Options › Overnight per diem: the crew’s own amount, under who gets it'));
+  S().perDiemCrew = 60; S().perDiemTo = 'crew';
+  const X = T.newJob(Object.assign(md({ name: 'Crew Rate Move', stayOut: true, crew: '2' }), { moveDate: P0, days: [{ date: addDays(P0, 1), time: '08:00' }] }), S(), 'done');
+  X.assign = { truckId: '', crew: ['Marcus', 'Luis'] }; X.startedAt = Date.now() - 12 * 864e5; X.finishedAt = X.startedAt + 30 * H; X.actualHours = 12; st().jobs.push(X);
+  ok(X.quote.pd.rate === 75 && X.quote.pd.crew === 60 && X.quote.pd.to === 'crew', L('the crew’s own amount: the customer pays $75 a night, each mover gets $60, kept on the quote'));
+  const RX = T.payrollData({ from: addDays(today, -14), to: addDays(today, -1) }), xp = RX.pd.filter((x) => x.j === X);
+  ok(xp.length === 2 && xp.every((x) => x.amt === 60), L('Payroll pays the crew’s $60 a night, to each mover'));
+  ok(T.pdCrewOf({ rate: 75, to: 'crew' }, S()) === 60 && T.pdCrewOf({ rate: 75, to: 'crew' }, Object.assign({}, S(), { perDiemCrew: 0 })) === 75, L('a quote made without it (the call center’s): the company’s amount now, else the customer’s'));
+  T.openJob(X.id); await sleep(10);
+  ok(/It goes on each mover’s paycheck, in Payroll, \$60 a night, and they book their own motel\./.test(sheet()), L('the job sheet: “It goes on each mover’s paycheck, in Payroll, $60 a night, …”'));
+  click('#sheet [data-act="sheet:close"]'); await sleep(5);
+  S().perDiemTo = 'company'; S().perDiemCrew = 0;
+  const Y = T.newJob(Object.assign(md({ name: 'Motel Cost Move', stayOut: true, crew: '2' }), { days: [{ date: D3, time: '08:00' }] }), S(), 'booked');
+  st().jobs.push(Y); T.openJob(Y.id); await sleep(10);
+  ok($('#sheet [data-pdcost]') && $('#sheet [data-pdcost]').dataset.money === '1', L('the motel box asks for the motel’s cost'));
+  type('#sheet [data-pdcost]', '24000'); await sleep(10);
+  ok(Y.motel.cost === 240 && Y.costs.some((c) => c.id === 'motel' && c.amt === 240 && c.cat === 'Motel' && c.label === 'Motel (1 night)') && T.costTotal(Y) === 240 && /In the job’s costs: \$240 \(Motel\)\./.test(sheet()),
+    L('$240: in the job’s costs, as Motel (1 night)'));
+  type('#sheet [data-pdcost]', '27500'); await sleep(10);
+  ok(Y.costs.filter((c) => c.id === 'motel').length === 1 && T.costTotal(Y) === 275 && Y.log.some((e) => /^Motel’s cost: \$275/.test(e.ev)), L('changed to $275: still one line, and the activity says so'));
+  type('#sheet [data-pdcost]', ''); await sleep(10);
+  ok(!Y.costs.some((c) => c.id === 'motel') && !(Y.motel.cost > 0) && Y.log.some((e) => /^Motel’s cost cleared/.test(e.ev)), L('cleared: out of the job’s costs'));
+  click('#sheet [data-act="sheet:close"]'); await sleep(5);
   ok(!A.errors.length, L('no errors: ' + A.errors.join(' | ')));
 
   if (hosted) await shared();

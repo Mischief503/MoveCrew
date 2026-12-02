@@ -62,10 +62,16 @@ night", $450. The company picks who gets it (**Who gets it**):
   Inn · conf 88172" (or "The office books your motel." until then), with the address under it: tapping it opens
   directions in the phone's own maps app (Richie, Nov 30: "it should be clickable to open in the devices map app"),
   Apple Maps on an iPhone or iPad and Google Maps elsewhere, as the pickup and delivery addresses on the card do. Today
-  says "Book the crew's motel: …" for a booked move in the next two weeks until it's booked.
+  says "Book the crew's motel: …" for a booked move in the next two weeks until it's booked. From Dec 1, **Motel's cost,
+  all of it** goes in the job's costs as one line, **Motel (2 nights)**, so the job's profit counts it; changing it changes
+  the line, and clearing it takes the line out (Richie, Nov 30: "the motel's cost in the job's costs").
 - **On the crew's paychecks**: each mover on the move gets it for each night in Payroll, in a **Per diem** column and a
   **Per diem** sheet of the nights (see [PAYROLL.md](PAYROLL.md#the-files)), and books their own motel; their card says
-  "Per diem $75 a night on your paycheck; book your own motel."
+  "Per diem $75 a night on your paycheck; book your own motel." From Dec 1 the crew's amount can differ from the
+  customer's (Richie, Nov 30: "a different amount for the crew and the customer"): **On the crew's paychecks, each mover
+  each night** under the switch (0: the same as the customer's). A quote keeps the crew's amount it was made with
+  (`q.pd.crew`); one made without it (the call center's) is paid at the company's amount at payroll time. The job sheet
+  says "It goes on each mover's paycheck, in Payroll, $60 a night", and the crew's card the crew's amount.
 
 The nights away:
 
