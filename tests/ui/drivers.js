@@ -86,7 +86,7 @@ const L = (m) => label + ': ' + m;
   const need = $('[data-k="d:need"]');
   ok(need && /Nadia Farouk/.test(need.textContent) && /Missing a driver for Box 2 \(20 ft\)/.test(need.textContent) && need.querySelector('select[data-drv="dq"]'), L('Board › Needs scheduling: Nadia is missing a driver, with the picker right there'));
   const lane = $$('#view .lane').find((l) => /Box 2 \(20 ft\)/.test(l.querySelector('.lh').textContent));
-  ok(lane && /Driver: Tanya/.test(lane.textContent) && /No driver/.test(lane.textContent), L('Box 2’s lane: Hollis & Reed with Driver: Tanya, Nadia with No driver'));
+  ok(lane && /Tanya (?:Lead · )?Drives/.test(lane.textContent) && /Driver needed/.test(lane.textContent), L('Box 2’s lane: Hollis & Reed with Tanya marked Drives, Nadia with Driver needed (batch 24: the crew as chips)'));
   ok(/Drivers free: Luis of 4/.test($('#view').textContent), L('the day’s line says which drivers are free: Luis of 4'));
   pick(need.querySelector('select[data-drv="dq"]'), 'Marcus'); await sleep(10);
   ok(NF.assign.drivers.t20 === 'Marcus' && !$('[data-k="d:need"]') && T.ui.tab === 'dispatch', L('picking Marcus there schedules her, and the Board stays'));

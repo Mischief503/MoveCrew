@@ -76,6 +76,16 @@ At the bottom of Payroll, open until they're saved the first time:
 
   A tip counts in the pay period it was paid in. Shares are worked out to the cent and always add up to the tip.
 
+  On the job (Dec 12): the lead's card and the office's Close out show the tip a row a person, with each mover's
+  time on the job, their share and a bar, and how it was split. A mover sees only their own share: on the finished
+  job's line (*Today · 7h 30m on the job · $71 tip*) and as **Your tip** on its card, never the whole tip or the bill.
+
+**Estimated wages** (Dec 12; the owner only): once anyone's file has an hourly pay rate (Employees › their file › Job
+and pay: *Pay type* Hourly and *Pay rate*), Payroll's summary adds **Est. pay** for each person and **Est. wages** for
+everyone: the regular hours and any top-up at their rate, overtime at 1.5 times, before taxes, without tips,
+commission or per diem. It's on the screen only, not in the Excel file or the CSV. Someone given Payroll without being
+the owner never sees it: pay rates are hiring details, and stay the owner's.
+
 ## The pay period
 
 Payroll opens on **the last pay period** (the one that ended most recently). **‹ ›** step to the ones before, and to

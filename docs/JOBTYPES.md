@@ -70,6 +70,11 @@ same customer, at the pickup, the day before at 9 AM, with the move's boxes, as 
 book. The two job sheets link to each other (`d.packFor` on the packing day, `d.packDay` on the move). If the move's
 quote has packing on moving day, its sheet says so: edit the quote to take it off, so the customer isn't charged twice.
 
+Or while quoting (Dec 12): **Price and book › Pack day needed? Yes / No**. Yes shows a **Pack date** (the day before
+the move to start; it can't be after the move or a day gone by) and about how long the packing takes, with how many
+packers, from the quote's boxes. Saving or booking the quote then makes the packing day as above, on that date. The
+question isn't asked on a quote whose move already has a packing day, on labor or packing jobs, or for the call center.
+
 ## Billed on an invoice
 
 **Setup › Options › Invoices for business customers** (on to start) adds **Bill on an invoice, with terms** to the

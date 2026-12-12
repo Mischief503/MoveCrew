@@ -1218,6 +1218,54 @@ table.prday td,table.prday th{padding-left:8px}
 .tipln input{width:110px;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--field);color:var(--text);font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
 .tipln small{color:var(--muted);text-align:right}
 @media (max-width:420px){.prseg label span{padding:8px 6px;font-size:13.5px}}
+/* ---------- batch 24 (Dec 12): ideas from the commercial's mock screens ---------- */
+.ico{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tc-big .ico{margin-right:10px}
+/* the crew's clock card: the day's paid time big, where they stand beside it */
+.tclock.home .tc-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 12px}
+.tc-hero .tc-paid{display:flex;flex-direction:column;min-width:0}
+.tc-hero .tc-paid b{font:700 42px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.tc-hero .tc-paid small{font-size:13.5px;color:var(--muted);margin-top:5px}
+.tclock.home .tc-hero .tc-st{margin:0 0 3px;font-size:15px;text-align:right;flex:none}
+.tclock.home .tc-for{margin:10px 0 0}
+/* the tip, split: a row a person */
+.tipbox{margin:10px 0 0;border:var(--bw) solid var(--line);border-radius:var(--r2);background:var(--bg);padding:10px 12px 12px}
+.tipbox .th{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:var(--w-mid);color:var(--text)}
+.tipbox .th b{font:700 19px var(--display)}
+.tipbox.mine .th b{font-size:28px}
+.tiprow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:9px 0 0}
+.tiprow .av{grid-row:span 2;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--tape);color:var(--tape-ink);font:700 13px var(--font)}
+.tiprow .nm{min-width:0;font-size:15px;color:var(--text);overflow-wrap:anywhere}
+.tiprow .nm small{color:var(--muted);font-size:12.5px;margin-left:6px}
+.tiprow .amt{font-weight:var(--w-mid);font-variant-numeric:tabular-nums;color:var(--text)}
+.tiprow .bar{grid-column:2/4;height:5px;border-radius:3px;background:var(--line2);overflow:hidden;margin-top:5px}
+.tiprow .bar i{display:block;height:100%;background:var(--tape)}
+.tipbox .hint{margin:9px 0 0}
+/* the quote: how many in each room, big + and -, and the numbers up top to tap */
+.grp>summary small.qn{font:500 12.5px var(--font);color:var(--muted);margin-left:8px;letter-spacing:0;text-transform:none}
+.stepper.big{gap:8px}
+.stepper.big .btn{width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;font-size:22px;line-height:1}
+.stepper.big output{min-width:28px;font-size:17px}
+.stat.tap{display:block;appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;color:inherit;text-align:inherit;padding:0;margin:0;cursor:pointer;min-height:36px;border-radius:8px}
+.stat.tap span{display:inline-flex;align-items:center;gap:3px}
+.stat.tap .ico{width:13px;height:13px;stroke-width:2.2}
+.stat.tap:focus-visible{outline:2px solid var(--focus,var(--tape-edge));outline-offset:2px}
+/* the Board: the crew on a job as chips, the lead and the driver marked */
+.crewrow{display:flex;flex-wrap:wrap;gap:4px 5px;margin:5px 0 3px}
+.cw{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;line-height:1.2;padding:2px 8px 2px 2px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--text);white-space:nowrap;max-width:100%}
+.cw i{font-style:normal;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--line2);color:var(--text);font:700 11px var(--font);flex:none}
+.cw.lead i{background:var(--tape);color:var(--tape-ink)}
+.cw em{font-style:normal;color:var(--muted);font-size:11.5px}
+.cw em.ok{color:var(--ok);font-weight:var(--w-mid)}
+.cw.need{padding:2px 9px;border-style:dashed;border-color:var(--bad);color:var(--bad);font-weight:var(--w-mid)}
+details.acc.needs{border-left:4px solid var(--warn)}
+details.acc.needs>summary span{display:inline-flex;align-items:center;gap:7px}
+details.acc.needs>summary .ico{width:19px;height:19px;color:var(--warn)}
+/* help text that folds behind a ? once it's been read a few times */
+.qhelp{flex:none;width:36px;height:36px;border-radius:50%;border:var(--bw) solid var(--line);background:var(--card);color:var(--muted);font:700 16px var(--font);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.qhelp[aria-expanded="true"]{background:var(--text);color:var(--card);border-color:var(--text)}
+.helprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.helprow h1,.helprow h2{margin:0;min-width:0}
 </style>
 <style id="splashCss">
 /* the loading screen: a hand truck with boxes, rolling (Richie, Nov 6), in the new icon's colours */
@@ -2433,15 +2481,18 @@ function clockCardHtml(me,compact){
     :'<div class="tc-st on">On the clock</div>';
   if(!sh){
     var acts=S.activities||[];
-    body=(acts.length>1?'<label class="tc-for"><span>Clocking in for</span><select id="clkAct" aria-label="What are you clocking in for">'+acts.map(function(a){return '<option>'+esc(a)+'</option>'}).join('')+'</select></label>':'')+
-      '<button class="tc-big primary" data-act="clk:in" data-who="'+wm+'">Clock In</button>'+
+    var forSel=acts.length>1?'<label class="tc-for"><span>Clocking in for</span><select id="clkAct" aria-label="What are you clocking in for">'+acts.map(function(a){return '<option>'+esc(a)+'</option>'}).join('')+'</select></label>':'';
+    body=''+
+      // the crew's Jobs screen (home): the big button first, what it's for under it (batch 24)
+      (compact==='home'?'':forSel)+'<button class="tc-big primary" data-act="clk:in" data-who="'+wm+'">'+ico('hours')+'Clock In</button>'+(compact==='home'?forSel:'')+
       (gps?'<p class="tc-note">Your location is shared only while you’re clocked in.</p>':'');
   }else{
     var li=lateInfo(me,Date.now()),need=!!(li&&li.needNote)||ui.needNote,hint='',jn=jobNow(me),seg=jn?crewSegs(jn,me).slice(-1)[0]:null;
     if(li&&opt('lateNote'))hint=li.needNote?'Your last job ended at '+fmtClock(li.end)+', '+fmtDur(li.lateMs)+' ago. Add a note to clock out.':'Your last job ended at '+fmtClock(li.end)+'. Clocking out more than '+S.lateMins+' min after that needs a note.';
-    body='<div class="tc-two">'+(brk?'<button class="tc-big primary" data-act="clk:break" data-who="'+wm+'">End break</button>':'<button class="tc-big alt" data-act="clk:break" data-who="'+wm+'">Break</button>')+
-        '<button class="tc-big dark" data-act="clk:out" data-who="'+wm+'">Clock Out</button></div>'+
-      (compact?'<p class="tc-on"><b>'+esc(sh.activity)+'</b> <small>since '+fmtClock(sh.inAt)+' · <span id="clkPaid" data-who="'+wm+'">'+fmtHM(paidToday(me))+'</span> paid today</small></p>'
+    body='<div class="tc-two">'+(brk?'<button class="tc-big primary" data-act="clk:break" data-who="'+wm+'">'+ico('play')+'End break</button>':'<button class="tc-big alt" data-act="clk:break" data-who="'+wm+'">'+ico('cup')+'Break</button>')+
+        '<button class="tc-big dark" data-act="clk:out" data-who="'+wm+'">'+ico('stop')+'Clock Out</button></div>'+
+      (compact==='home'?'<p class="tc-on"><b>'+esc(sh.activity)+'</b> <small>since '+fmtClock(sh.inAt)+'</small></p>'   // the paid time is the big number up top
+        :compact?'<p class="tc-on"><b>'+esc(sh.activity)+'</b> <small>since '+fmtClock(sh.inAt)+' · <span id="clkPaid" data-who="'+wm+'">'+fmtHM(paidToday(me))+'</span> paid today</small></p>'
         :'<p class="tc-on"><b>Clocked in for: '+esc(sh.activity)+'</b> <small>since '+fmtClock(sh.inAt)+'</small></p>')+
       (jn?'<p class="tc-job">On the job: <b>'+esc(jn.d.name||'a job')+'</b> since '+fmtClock(seg.in)+'</p>':'')+
       (gps&&(!compact||compact==='home')?'<p class="tc-note" id="geoLine">'+esc(geoText())+'</p>':'')+   // the crew's Jobs screen is their only clock card, so it says when the location is shared
@@ -2449,8 +2500,9 @@ function clockCardHtml(me,compact){
       (need||ui.noteOpen?'<textarea id="clockNote" class="'+(need?'need':'')+'" placeholder="'+(need?'Note (required): why the late clock-out?':'Note for the office (optional)')+'" aria-label="Clock-out note">'+esc(ui.clockNote||'')+'</textarea>'
         :'<button class="cc-less" style="margin-top:6px" data-act="clk:note">Add a note for the office</button>');
   }
-  if(compact==='home')return '<section class="card tclock compact home'+(sh?(brk?' brk':' on'):'')+'">'+(sh?'<div class="tc-top">'+st+'</div>':'')+body+
-    (sh?'':'<p class="tc-on"><small><span id="clkPaid" data-who="'+wm+'">'+fmtHM(paidToday(me))+'</span> paid today (breaks not counted)</small></p>')+'</section>';
+  // the crew's Jobs screen: the day's paid time big at the top, where they stand beside it (batch 24, from the
+  // commercial's mock screens: "HOURS WORKED TODAY 0:00")
+  if(compact==='home')return '<section class="card tclock compact home'+(sh?(brk?' brk':' on'):'')+'"><div class="tc-hero"><div class="tc-paid"><b id="clkPaid" data-who="'+wm+'">'+fmtHM(paidToday(me))+'</b><small>paid today (breaks not counted)</small></div>'+st+'</div>'+body+'</section>';
   if(compact)return '<section class="card tclock compact'+(sh?(brk?' brk':' on'):'')+'"><div class="tc-top"><h2 class="tc-name">'+wm+'</h2>'+st+'</div>'+body+
     (sh?'':'<p class="tc-on"><small><span id="clkPaid" data-who="'+wm+'">'+fmtHM(paidToday(me))+'</span> paid today (breaks not counted)</small></p>')+'</section>';
   return '<section class="card tclock'+(sh?(brk?' brk':' on'):'')+'"><h2 class="tc-name">'+wm+'</h2>'+st+body+
@@ -3614,8 +3666,17 @@ var ICON={
   storage:'<svg viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5"/><path d="M5 8.5V20h14V8.5"/><path d="M8.5 20v-7h7v7M8.5 15.5h7M8.5 18h7"/></svg>',
   payroll:'<svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.8v4.4M17.5 9.8v4.4"/></svg>',
   hours:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
-  closeout:'<svg viewBox="0 0 24 24"><path d="M9 3.5h6v3H9z"/><path d="M15 5h3.5v16h-13V5H9"/><path d="M8.8 13.6l2.3 2.3 4.4-4.6"/></svg>'
+  closeout:'<svg viewBox="0 0 24 24"><path d="M9 3.5h6v3H9z"/><path d="M15 5h3.5v16h-13V5H9"/><path d="M8.8 13.6l2.3 2.3 4.4-4.6"/></svg>',
+  // batch 24: on buttons and fields, not on the bar
+  cup:'<svg viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c0 1.2 1 1.6 1 2.8M12 3.5c0 1.2 1 1.6 1 2.8"/></svg>',
+  stop:'<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'
 };
+// an icon from ICON for inside a button or a label: decorative, the words beside it say what it does
+function ico(k){return ICON[k]?ICON[k].replace('<svg ','<svg class="ico" aria-hidden="true" focusable="false" '):''}
+// a person's initials for a chip: the first letters of their first and last names, or the first letter of one name
+function initials(n){var p=String(n||'').trim().split(/\s+/).filter(Boolean);if(!p.length)return '?';return (p[0].charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase()}
 var TABS=[{id:'desk',label:'Companies'},{id:'sched',label:'Schedule'},{id:'today',label:'Today'},{id:'quote',label:'Quote'},{id:'quotes',label:'Sales'},{id:'jobs',label:'Jobs'},{id:'dispatch',label:'Board'},{id:'crew',label:'Field'},{id:'history',label:'Job history'},{id:'closeout',label:'Close out'},{id:'storage',label:'Storage'},{id:'chat',label:'Chat'},{id:'reports',label:'Reports'},{id:'payroll',label:'Payroll'},{id:'hours',label:'Hours'},{id:'settings',label:'Setup'},{id:'admin',label:'MoveCrew admin'},{id:'mymove',label:'My move'},{id:'mypay',label:'Pay'},{id:'myprofile',label:'Profile'}];
 var NAV={owner:['today','jobs','quotes','dispatch','chat'],dispatch:['today','jobs','quotes','dispatch','chat'],lead:['crew','chat'],crew:['crew','chat'],callcenter:['desk','sched','quotes'],customer:['mymove','mypay','myprofile']};
 function navTabs(){var r=state.ui.role,ids=hrOnly()?['payroll','hours','chat']:ccToo()?['crew','sched','quotes','chat']:r==='callcenter'&&ccHouse()?['sched','quotes','chat']:(NAV[r]||NAV.owner);return ids.map(function(id){return TABS.filter(function(t){return t.id===id})[0]})}
@@ -4530,11 +4591,11 @@ function renderStorage(){
     '<div class="secline"><h2>Who’s in storage</h2>'+(all.length?'<small>'+open.length+' in'+(gone.length?', '+gone.length+' out and owing':'')+'</small>':'')+'</div>'+chips+people+
     (state.ui.role==='owner'?'<button class="btn" style="width:100%;margin-top:12px" data-act="more:go" data-tab="settings" data-sec="storage">Setup › Storage: the units, their sizes and prices, someone already in storage</button>':'');
 }
-function packDayFrom(mj){
+function packDayFrom(mj,day){
   var S=state.settings,md=mj.d||{},d=blankDraft(),who=myName()||'';
   ['name','phone','email','source'].forEach(function(k){if(md[k]!=null)d[k]=md[k]});
   // the day before the move; no day when that has gone by (a move today), for the office to pick
-  var pd=md.moveDate?addDays(md.moveDate,-1):'';if(pd&&pd<todayISO())pd='';
+  var pd=day||(md.moveDate?addDays(md.moveDate,-1):'');if(pd&&pd<todayISO())pd='';
   d.jobType='packing';d.from=md.from||'';d.moveDate=pd;d.time='09:00';d.packFor=mj.id;
   S.catalog.forEach(function(it){var n=num((md.items||{})[it.id]);if(it.cat==='Boxes'&&n>0)d.items[it.id]=n});
   if(md.invoice){d.invoice=true;['terms','billTo','billEmail','po'].forEach(function(k){if(md[k]!=null)d[k]=md[k]})}
@@ -5219,15 +5280,29 @@ function flowTotUpd(){
   var amt=flowAmt(),o=$('#flowTotal');if(o)o.textContent=money(round2(amt+flowTipAmt(j)));
   $$('#flow [data-tipword]').forEach(function(b){if(!pay.busy){b.textContent=flowPayLabel(j,b.dataset.tipword,amt);b.disabled=!flowTipPicked(j)}});
 }
-// the tip on the job card, split the company's way; with The crew lead splits it, the lead (or the office) splits it here
+// the tip on the job card, split the company's way: a row a person, with their time on the job, their share and a bar
+// (batch 24; it was one line of text); with The crew lead splits it, the lead (or the office) splits it here
 function tipLine(j,canSplit){
   var t=tipsOf(j);if(!(t>0))return '';
   var c=payCfg(),sh=tipShares(j,c),amts=splitCents(t,sh.w),names=Object.keys(amts).sort(),vals=names.map(function(k){return amts[k]});
-  var same=vals.every(function(x){return Math.abs(x-vals[0])<0.005}),lead=c.tips==='lead'&&names.length>1;
-  var line='Tip from the customer: '+money(t)+(c.tips==='off'||names.length<2?'':same&&!lead?', '+money(vals[0])+' each':': '+names.map(function(k){return k+' '+money(amts[k])}).join(', '));
-  var how=lead?(sh.need?'. Not split yet, so evenly for now.':'. Split by '+(sh.by||'the lead')+(sh.stale?', before the last tip came in.':'.')):c.tips==='hours'&&!same?', by time on the job.':'';
+  var lead=c.tips==='lead'&&names.length>1;
+  var how=lead?(sh.need?'Not split yet, so evenly for now.':'Split by '+(sh.by||'the lead')+(sh.stale?', before the last tip came in.':'.')):sh.how==='hours'?'Split by time on the job.':names.length>1?'Split evenly.':'';
   var mine=lead&&canSplit,ed=mine&&ui.tipEd&&ui.tipEd.id===j.id;
-  return '<p class="hint money-paid" style="margin:6px 0 0">'+esc(line+how)+(mine&&!ed?' <button class="btn sm" data-act="tip:open" data-id="'+esc(j.id)+'">'+(sh.need||sh.stale?'Split the tip':'Change the split')+'</button>':'')+'</p>'+(ed?tipEdHtml(j):'');
+  var btn=mine&&!ed?'<button class="btn sm" style="margin-top:8px" data-act="tip:open" data-id="'+esc(j.id)+'">'+(sh.need||sh.stale?'Split the tip':'Change the split')+'</button>':'';
+  if(c.tips==='off'||!names.length)return '<p class="hint money-paid" style="margin:6px 0 0">Tip from the customer: '+money(t)+'</p>'+btn+(ed?tipEdHtml(j):'');
+  var mx=Math.max.apply(null,vals)||1,timed=num(j.actualHours)>0;
+  var rows=names.map(function(n){var ms=timed?jobOwnMs(j,n):0;
+    return '<div class="tiprow"><span class="av" aria-hidden="true">'+esc(initials(n))+'</span><span class="nm">'+esc(n)+(ms>0?'<small>'+esc(fmtDur(ms))+' on the job</small>':'')+'</span><span class="amt">'+money(amts[n])+'</span><span class="bar" aria-hidden="true"><i style="width:'+Math.max(4,Math.round(amts[n]/mx*100))+'%"></i></span></div>'}).join('');
+  return '<div class="tipbox"><div class="th"><span>Tip from the customer</span><b class="money-paid">'+money(t)+'</b></div>'+rows+(how?'<p class="hint">'+esc(how)+'</p>':'')+btn+'</div>'+(ed?tipEdHtml(j):'');
+}
+// a mover's own share of the tip, on their finished job's card (batch 24): what they get, never the whole tip or the bill
+function tipShareOf(j,me){var t=tipsOf(j),c=payCfg();if(!(t>0)||c.tips==='off'||crewOf(j).indexOf(me)<0)return 0;return num(splitCents(t,tipShares(j,c).w)[me])}
+function tipMineHtml(j,me){
+  var c=payCfg(),a=tipShareOf(j,me);if(!(a>0))return '';
+  var sh=tipShares(j,c);
+  var many=Object.keys(sh.w).filter(function(k){return num(sh.w[k])>0}).length>1;
+  var how=c.tips==='lead'&&many?(sh.need?'The lead hasn’t split it yet, so it’s even for now.':'Split by '+(sh.by||'the lead')+'.'):sh.how==='hours'?'Split by time on the job.':many?'Split evenly with the crew.':'';
+  return '<div class="cc-sec"><h4>Your tip</h4><div class="tipbox mine"><div class="th"><span>Your share'+(many?' of the crew’s tip':'')+'</span><b class="money-paid">'+money(a)+'</b></div>'+(how?'<p class="hint">'+esc(how)+'</p>':'')+'</div></div>';
 }
 /* ---------- trucks and drivers on a job ----------
    A job's trucks are assign.truckId (the first one, which older copies of the app read too) and
@@ -5587,6 +5662,26 @@ function qBillHtml(d,S){
       '<p class="span2 hint" style="margin:0">No deposit, and the crew doesn’t collect. The invoice is numbered when the job is done, and it’s due by the terms.</p>'+
     '</div>';
 }
+// how many of a room's things are on the quote, for its heading (batch 24): "6 items", "45 boxes"
+function qnWords(c,d){var n=0;state.settings.catalog.forEach(function(it){if(it.cat===c)n+=num((d.items||{})[it.id])});return n>0?n+' '+(c==='Boxes'?(n===1?'box':'boxes'):(n===1?'item':'items')):''}
+function qnUpd(){$$('#qGroups [data-qn]').forEach(function(x){x.textContent=qnWords(x.dataset.qn,state.draft)})}
+// Pack day needed? on Price and book (batch 24): Yes makes the packing day, a job of its own with this move's boxes,
+// when the quote is saved or booked (packDayFrom, as the job sheet's Add a packing day does)
+function qPackDef(d){var x=d.moveDate?addDays(d.moveDate,-1):'';return x&&x>=todayISO()?x:''}
+function qPackHtml(d,S){
+  if(!opt('packDays',S)||jobTypeOf(d)||isCC())return '';
+  var ej=d.editId?byId(d.editId):null;if(ej&&packDayOf(ej))return '';
+  var on=!!d.packWant,boxes=0,bx={};S.catalog.forEach(function(it){var n=num((d.items||{})[it.id]);if(it.cat==='Boxes'&&n>0){boxes+=n;bx[it.id]=n}});
+  var est='';
+  if(on){
+    if(boxes>0){var pd=blankDraft();pd.jobType='packing';pd.items=bx;var pq=calc(pd,S);est='About '+fmtHrs(pq.hours)+' with '+pq.crew+' '+crewNoun(pd,pq.crew)+', from the '+fmtInt(boxes)+' box'+(boxes===1?'':'es')+' on this quote.'}
+    else est='Add the boxes under What is moving, and the time comes from them.';
+    if(d.pack)est+=' Packing on moving day is on this quote too: take it off under Who and where if they pack the day before.';
+  }
+  return '<section class="card" id="qPack"><div class="row between" style="align-items:center;gap:12px;flex-wrap:wrap"><div style="min-width:0;flex:1 1 12em"><h2 style="margin:0">Pack day needed?</h2><p class="hint" style="margin:2px 0 0">The crew packs the boxes on a day of their own, before the move.</p></div>'+
+    '<div class="row" style="gap:6px"><button class="chip'+(on?' on':'')+'" data-act="q:pack" data-v="1" aria-pressed="'+on+'">Yes</button><button class="chip'+(on?'':' on')+'" data-act="q:pack" data-v="0" aria-pressed="'+!on+'">No</button></div></div>'+
+    (on?'<div class="grid2 stack" style="margin-top:10px">'+fld('Pack date','<input data-d="packDate" type="date" min="'+esc(todayISO())+'"'+(d.moveDate?' max="'+esc(addDays(d.moveDate,-1))+'"':'')+' value="'+esc(d.packDate||qPackDef(d))+'">')+'</div><p class="hint" style="margin:6px 0 0">'+esc(est)+'</p>':'')+'</section>';
+}
 function renderQuote(){
   var d=state.draft,S=state.settings,v=$('#view');
   var step=ui.qstep||1,jt=jobTypeOf(d),R=addrRoles(d);
@@ -5595,9 +5690,9 @@ function renderQuote(){
   S.catalog.forEach(function(i){if(cats.indexOf(i.cat)<0)cats.push(i.cat)});
   var groups=cats.map(function(c,gi){
     var rows=S.catalog.filter(function(i){return i.cat===c}).map(function(it){
-      return '<div class="item" data-name="'+esc(it.name.toLowerCase())+'"><div><b>'+esc(it.name)+'</b><small>'+it.cf+' cu ft'+(it.fee?' · +'+money(it.fee)+' fee':'')+(isDish(it)&&(jt==='packing'||(d.pack&&opt('packing')))?' · '+dishMinOf(S)+' min to pack':'')+'</small></div><div class="stepper"><button class="btn sm" data-act="dec" data-id="'+it.id+'" aria-label="Remove one '+esc(it.name)+'">−</button><output id="q_'+it.id+'">'+(d.items[it.id]||0)+'</output><button class="btn sm" data-act="inc" data-id="'+it.id+'" aria-label="Add one '+esc(it.name)+'">+</button></div></div>';
+      return '<div class="item" data-name="'+esc(it.name.toLowerCase())+'"><div><b>'+esc(it.name)+'</b><small>'+it.cf+' cu ft'+(it.fee?' · +'+money(it.fee)+' fee':'')+(isDish(it)&&(jt==='packing'||(d.pack&&opt('packing')))?' · '+dishMinOf(S)+' min to pack':'')+'</small></div><div class="stepper big"><button class="btn sm" data-act="dec" data-id="'+it.id+'" aria-label="Remove one '+esc(it.name)+'">−</button><output id="q_'+it.id+'">'+(d.items[it.id]||0)+'</output><button class="btn sm" data-act="inc" data-id="'+it.id+'" aria-label="Add one '+esc(it.name)+'">+</button></div></div>';
     }).join('');
-    return '<details class="grp"'+((jt==='packing'?c==='Boxes':gi<2)?' open':'')+'><summary>'+esc(c)+'</summary>'+rows+'</details>';
+    return '<details class="grp"'+((jt==='packing'?c==='Boxes':gi<2)?' open':'')+'><summary><span>'+esc(c)+'<small class="qn" data-qn="'+esc(c)+'">'+qnWords(c,d)+'</small></span></summary>'+rows+'</details>';
   }).join('');
   var cfs=S.customFields.map(function(f){return fld(esc(f.label),cfInput(f,d.custom[f.id],'data-dcf="'+f.id+'"'))}).join('');
   var srcOpts=S.sources.map(function(s){return '<option'+(d.source===s?' selected':'')+'>'+esc(s)+'</option>'}).join('');
@@ -5641,7 +5736,7 @@ function renderQuote(){
      (isCC()?'':fld('Discount ($)','<input data-d="discount" type="number" inputmode="decimal" value="'+dv('discount')+'">'))+
    '</div></div></details>'+(jt?'':ldQuoteHtml(d,S))+'<table class="lines" id="qLines" style="margin-top:6px"></table><div id="qCrew"></div><div id="qSto"></div>'+valQuoteHtml(d,S,calc(d,S))+payTermsHtml(0,'',S)+'<p class="hint" id="kindNote" aria-live="polite" style="margin:8px 0 12px"></p>'+
    fld('Job notes','<textarea data-d="notes" placeholder="Elevator reserved, drop-off at 2 PM">'+dv('notes')+'</textarea>')+'<p class="hint">'+(isCC()?'The crew reads these on the job. Once it’s booked, only dispatch and the owner change them.':'Crew and leads can read job notes but cannot change them. Only dispatch and the owner can.')+'</p></section>'+
-   '<section class="card dp-card" id="dayPlan" aria-live="polite"></section>':'')+
+   qPackHtml(d,S)+'<section class="card dp-card" id="dayPlan" aria-live="polite"></section>':'')+
    '<div class="qbar"><div class="grow"><div class="tot" id="qTot">$0</div><small id="qSub"></small></div>'+
      (step<3?'<button class="btn primary" data-act="q:step" data-s="'+(step+1)+'">'+(step===1?'Add items':'See the price')+'</button>':
       '<button class="btn" data-act="q:save" id="qSave">Save quote</button><button class="btn primary" data-act="q:book">Book job</button>')+
@@ -5657,7 +5752,9 @@ function updateQuote(){
   var jt=jobTypeOf(d);
   $('#qMeter').innerHTML=jt?crewMeterHtml(d,q):truckSVG(q.pct);
   var st=function(b,l){return '<div class="stat"><b>'+b+'</b><span>'+l+'</span></div>'};
-  $('#qStats').innerHTML=jt?crewStatsHtml(d,q,st):st(fmtInt(q.cf),'cu ft')+st(fmtInt(q.lbs),'est. lb')+st(q.cf?q.crew+' · '+q.hours+'h':'—','crew · hours')+st(Math.round(q.pct*100)+'%',q.cf?(q.nTrucks>1?q.nTrucks+' × ':'')+esc(q.truckName):'truck fill');
+  // tap a number to change it (batch 24): cu ft goes to the items, crew and hours and the truck to their own settings
+  var tap=function(b,l,f,lab){return '<button type="button" class="stat tap" data-act="q:fix" data-f="'+f+'" aria-label="'+esc(lab)+'"><b>'+b+'</b><span>'+l+ico('pencil')+'</span></button>'};
+  $('#qStats').innerHTML=jt?crewStatsHtml(d,q,st):tap(fmtInt(q.cf),'cu ft','items',fmtInt(q.cf)+' cubic feet. Change the items')+st(fmtInt(q.lbs),'est. lb')+tap(q.cf?q.crew+' · '+q.hours+'h':'—','crew · hours','crew','Crew '+q.crew+', '+q.hours+' hours. Change them')+tap(Math.round(q.pct*100)+'%',q.cf?(q.nTrucks>1?q.nTrucks+' × ':'')+esc(q.truckName):'truck fill','truck','Truck: '+(q.truckName||'auto')+'. Change it');
   $('#qHint').textContent=jt?crewHint(d,q,S):q.cf?'':(ui.qstep===2?'Add items below to fill the truck.':'');
   var lines=$('#qLines'),rows=q.lines.map(function(l){return '<tr><td>'+esc(l.label)+'</td><td>'+(l.amt<0?'−':'')+money(Math.abs(l.amt))+'</td></tr>'}).join('');
   if(priced(q))rows+='<tr class="total"><td>Total</td><td>'+money(q.total)+'</td></tr>'+(q.kind==='long'||S.nteCap===false||q.flat?'':'<tr><td><small>Estimated top price (+'+S.ntePct+'%)</small></td><td><small>'+money(q.nte)+'</small></td></tr>')+(q.deposit>0?'<tr><td><small>Deposit at booking ('+S.depositPct+'%)</small></td><td><small>'+money(q.deposit)+'</small></td></tr>':'')+(q.kind==='long'?ldTotRows(q):q.flat?'<tr><td colspan="2"><small>Flat price: the bill is this quote.</small></td></tr>':'');
@@ -5736,10 +5833,18 @@ function saveQuote(kind){
     else{ui.tab='quotes';render();window.scrollTo(0,0);toast('Saved. It’s in Sales.')}
     return;
   }
+  // Pack day needed? Yes (batch 24): the packing day, the day picked (not after the move, not gone by) or the day before
+  var pk=null;
+  if(d.packWant&&opt('packDays')&&!jobTypeOf(j)&&!packDayOf(j)&&['lead','quoted','booked'].indexOf(j.status)>=0){
+    var pkd=String(d.packDate||'');if(pkd&&(pkd<todayISO()||(j.d.moveDate&&pkd>=j.d.moveDate)))pkd='';
+    pk=packDayFrom(j,pkd);state.jobs.push(pk);
+  }
+  if(j.d){delete j.d.packWant;delete j.d.packDate}
+  var pkw=pk?' Packing day added'+(pk.d.moveDate?' for '+fmtDate(pk.d.moveDate):', its day to pick')+'.':'';
   state.draft=blankDraft();ui.qstep=1;save();ui.tab='jobs';ui.filter='all';render();openJob(j.id);
   var tw=num(q.nTrucks)>1?'trucks':'truck';
-  if(noTruckQ(q)){toast(kind==='book'?'Job booked. Add '+(j.d.moveDate?'the crew':'a date and the crew')+'.':'Saved.');return}
-  toast(kind==='book'?(fit?'Job booked in '+slotWords(S,fit.trucks)+' at '+fmtTime(j.d.time)+'. Add the '+tw+' and crew.':'Job booked. Add '+(j.d.moveDate?'the '+tw+' and crew':'a date, truck and crew')+'.'):'Saved.');
+  if(noTruckQ(q)){toast((kind==='book'?'Job booked. Add '+(j.d.moveDate?'the crew':'a date and the crew')+'.':'Saved.')+pkw);return}
+  toast((kind==='book'?(fit?'Job booked in '+slotWords(S,fit.trucks)+' at '+fmtTime(j.d.time)+'. Add the '+tw+' and crew.':'Job booked. Add '+(j.d.moveDate?'the '+tw+' and crew':'a date, truck and crew')+'.'):'Saved.')+pkw);
 }
 
 /* ---------- JOBS ---------- */
@@ -6042,6 +6147,15 @@ function renderSheet(){
 }
 
 /* ---------- DISPATCH ---------- */
+// the Board's crew on a job, a chip each (batch 24): the lead and who drives this truck marked, a tick once they've
+// confirmed; Driver needed when nobody drives it
+function crewChips(j,tid){
+  var crew=j.assign.crew||[],ld=crew.length>1?leadOf(j):'',dr=tid&&driversOn()?driverOf(j,tid):'',cf=needsConfirm(j);
+  var out=crew.map(function(n){var tags=[];if(ld&&n===ld)tags.push('Lead');if(dr&&n===dr)tags.push('Drives');
+    return '<span class="cw'+(ld&&n===ld?' lead':'')+'"><i aria-hidden="true">'+esc(initials(n))+'</i>'+esc(n)+(tags.length?' <em>'+tags.join(' · ')+'</em>':'')+(cf&&isConfirmed(j,n)?' <em class="ok" title="Confirmed">✓</em>':'')+'</span>'}).join('');
+  if(tid&&driversOn()&&!dr)out+='<span class="cw need">Driver needed</span>';
+  return out?'<span class="crewrow">'+out+'</span>':'';
+}
 function renderDispatch(){
   var v=$('#view'),S=state.settings,t=todayISO();
   if(!ui.day||ui.day<ui.weekStart||ui.day>addDays(ui.weekStart,6))ui.day=(t>=ui.weekStart&&t<=addDays(ui.weekStart,6))?t:ui.weekStart;
@@ -6053,7 +6167,7 @@ function renderDispatch(){
     var n=onDay(day).length,dt=parseISO(day);
     return '<button class="dpill'+(day===ui.day?' on':'')+'" data-act="day" data-d="'+day+'"><small>'+dt.toLocaleDateString('en-US',{weekday:'short'})+'</small><b>'+dt.getDate()+'</b>'+(n?'<i class="n"></i>':'<i class="n" style="background:transparent"></i>')+'</button>'}).join('')+'</div>';
   var need=state.jobs.filter(needsSched);
-  var needHtml=need.length?'<details class="acc card" data-k="d:need"'+(ui.open['d:need']===false?'':' open')+'><summary><span>Needs scheduling</span><small>'+need.length+'</small></summary><div class="acc-body">'+need.map(function(j){
+  var needHtml=need.length?'<details class="acc card needs" data-k="d:need"'+(ui.open['d:need']===false?'':' open')+'><summary><span>'+ico('sos')+'Needs scheduling</span><small>'+need.length+'</small></summary><div class="acc-body">'+need.map(function(j){
     var miss=[];if(!j.d.moveDate)miss.push('date');if(!j.assign.truckId&&!crewOnly(j))miss.push('truck');if(!j.assign.crew.length)miss.push('crew');else if(!j.assign.crew.some(canRun))miss.push('someone to run it');
     trucksNoDriver(j).forEach(function(id){miss.push('a driver for '+truckName(id))});
     var chips=assignable().map(function(n){var on=j.assign.crew.indexOf(n)>=0;return '<button class="chip'+(on?' on':'')+'" data-act="dq:crew" data-id="'+j.id+'" data-n="'+esc(n)+'" aria-pressed="'+on+'">'+esc(n)+whoTag(n)+'</button>'}).join('');
@@ -6065,8 +6179,8 @@ function renderDispatch(){
       '<div class="scrollx" style="margin-top:6px">'+chips+'</div></div>'}).join('')+'</div></details>':'';
   var jobs=onDay(ui.day).sort(function(a,b){return startMin(a)-startMin(b)});
   var block=function(j,tid){
-    var cf=conflictsFor(j).length,dr=tid&&driversOn()?driverOf(j,tid):'',drv=tid&&driversOn()?(dr?'<small class="drv">Driver: '+esc(dr)+'</small>':'<small class="drv no">No driver</small>'):'';
-    return '<button class="block'+(j.status==='quoted'?' tent':'')+(cf?' clash':'')+'" data-act="job:open" data-id="'+j.id+'"><span class="tm">'+fmtTime(dayTime(j,ui.day))+' · '+esc(j.d.name)+(j.test?' · test':'')+esc(dayTag(j,ui.day))+'</span><small>'+esc(routeWords(j))+'</small>'+(!tid&&slotIds(j).length?'<small>Lined up in '+esc(slotWords(S,slotIds(j)))+'</small>':'')+'<small>'+(j.assign.crew.length?esc(j.assign.crew.join(', ')):'No crew')+' · '+(onDate(j,ui.day)&&multiDay(j)?dayHoursOf(j,onDate(j,ui.day).i):(j.quote.hours||3))+' h'+(needsConfirm(j)&&j.assign.crew.length?' · '+j.assign.crew.filter(function(c){return isConfirmed(j,c)}).length+'/'+j.assign.crew.length+' confirmed':'')+'</small>'+drv+'<span>'+pill(j.status)+(cf?' <span class="pill bad">Double-booked</span>':'')+'</span></button>'};
+    var cf=conflictsFor(j).length;
+    return '<button class="block'+(j.status==='quoted'?' tent':'')+(cf?' clash':'')+'" data-act="job:open" data-id="'+j.id+'"><span class="tm">'+fmtTime(dayTime(j,ui.day))+' · '+esc(j.d.name)+(j.test?' · test':'')+esc(dayTag(j,ui.day))+'</span><small>'+esc(routeWords(j))+'</small>'+(!tid&&slotIds(j).length?'<small>Lined up in '+esc(slotWords(S,slotIds(j)))+'</small>':'')+crewChips(j,tid)+'<small>'+(j.assign.crew.length?'':'No crew · ')+(onDate(j,ui.day)&&multiDay(j)?dayHoursOf(j,onDate(j,ui.day).i):(j.quote.hours||3))+' h'+(needsConfirm(j)&&j.assign.crew.length?' · '+j.assign.crew.filter(function(c){return isConfirmed(j,c)}).length+'/'+j.assign.crew.length+' confirmed':'')+'</small><span>'+pill(j.status)+(cf?' <span class="pill bad">Double-booked</span>':'')+'</span></button>'};
   var used={},crewUsed={};
   jobs.forEach(function(j){jobTrucks(j).forEach(function(x){used[x]=1});j.assign.crew.forEach(function(c){crewUsed[c]=1})});
   var roadJobs=state.jobs.filter(function(j){return ['booked','active'].indexOf(j.status)>=0&&!onDate(j,ui.day)&&roadOn(j,ui.day)});
@@ -7815,7 +7929,7 @@ function renderQuotes(){
     var n=all.filter(function(j){return salesFilter(j,f[0],me)}).length,on=ui.slf===f[0];
     return '<button class="chip'+(on?' on':'')+(f[0]==='due'&&n&&!on?' due':'')+'" data-act="sl:f" data-f="'+f[0]+'" aria-pressed="'+on+'">'+f[1]+' <small>'+n+'</small></button>';
   }).join('');
-  v.innerHTML='<div class="hero-day" style="padding-bottom:4px"><h1>Sales</h1><p class="sub" style="margin:2px 0 0">Every lead and open quote, the most urgent first. Log each call, and set when to call back.</p></div>'+
+  v.innerHTML='<div class="hero-day" style="padding-bottom:4px"><div class="helprow"><h1>Sales</h1>'+helpBtn('sales')+'</div>'+helpText('sales','Every lead and open quote, the most urgent first. Log each call, and set when to call back.','sub','margin:2px 0 0')+'</div>'+
     '<div class="scrollx sfil" style="margin:6px 0 8px">'+chips+'</div>'+
     (all.length?'<input id="ccQ" class="setsearch" type="search" placeholder="Name, phone or address" aria-label="Find a lead or quote" autocomplete="off" value="'+esc(ui.ccq||'')+'">':'')+
     '<div id="ccList" style="margin-top:8px"></div>';
@@ -8498,7 +8612,8 @@ function crewKit(me){
     var upd=['done','paid'].indexOf(j.status)>=0||!opt('updates')?'':'<div style="margin-top:12px"><small>Send an update to the office and crew</small><div class="scrollx" style="margin-top:6px">'+UPDATES.map(function(u,i){return '<button class="chip" data-act="cr:update" data-id="'+j.id+'" data-u="'+i+'" data-who="'+esc(me)+'">'+u+'</button>'}).join('')+'</div></div>';
     var runSec='<div class="cc-run"><div class="cc-actions">'+main+call+'</div>'+waitLine+
       (j.status==='active'||(crewOnly(j)&&j.finishedAt)||(j.phases&&j.phases.loadStart)?'<div class="phz">'+phaseRows(j)+(asLead&&j.status==='active'&&!crewOnly(j)&&!jobPaused(j)&&phaseNext(j)>0?'<button class="btn sm ghost" data-act="cr:phaseundo" data-id="'+j.id+'" data-who="'+esc(me)+'">Undo “'+PHASES[phaseNext(j)-1][1]+'”</button>':'')+'</div>':'')+
-      mdrive+odoBox+ldWtHtml(j,me,asLead)+tallySec+upd+(asLead?quoteSec(j):'')+(billIn?'<div class="cc-sec"><h4>Bill</h4>'+billPanel(j)+'</div>':'')+'</div>';
+      mdrive+odoBox+ldWtHtml(j,me,asLead)+tallySec+upd+(asLead?quoteSec(j):'')+(billIn?'<div class="cc-sec"><h4>Bill</h4>'+billPanel(j)+'</div>':'')+
+      (!asLead&&['done','paid'].indexOf(j.status)>=0?tipMineHtml(j,me):'')+'</div>';
     var testTag=j.test?' <span class="pill" style="border:1px dashed var(--muted);background:transparent">Test</span>':'';
     var body='<div class="cc-sub">Crew: '+(crewLine||'none yet')+'</div>'+crewLeadLine(j)+crewHint+(asLead?mvLine(j,me)+crewLines(j,me,false):'')+truckLines+
       (j.actualHours>0&&(j.status==='done'||j.status==='paid')?'<div class="cc-sub"><b>'+esc(payLine(j,true,me))+'</b></div>':'')+
@@ -8510,6 +8625,7 @@ function crewKit(me){
       var took=j.startedAt&&j.finishedAt>j.startedAt?j.finishedAt-j.startedAt:(j.actualHours>0?j.actualHours*36e5:0);
       var owe=fin&&asLead&&j.status==='done'?(balOf(j)>0&&canCollect()?money(balOf(j))+' due':formsPending(j).length?'forms to sign':''):'';
       var day=fin?esc(dayW+(took?' · '+fmtDur(took)+' on the job':'')):esc(fmtDate(j.d.moveDate)+(j.d.time?' · '+fmtTime(j.d.time):'')+(est?' · '+est:''));
+      var myTip=fin?tipShareOf(j,me):0;if(myTip>0)day+=' · '+esc(money(myTip))+' tip';   // their own share, at a glance (batch 24)
       return '<details class="acc card crewcard hcard" data-job="'+j.id+'" data-k="'+hk+'"'+(ui.open[hk]?' open':'')+'><summary><span class="hsum"><b>'+esc(j.d.name||'A job')+testTag+'</b><small>'+day+'</small>'+(owe?'<small class="money-due hdue">'+esc(owe)+'</small>':'')+'</span><span class="hmore">Details</span><span class="hpill">'+pill(j.status)+'</span></summary><div class="hbody">'+body+'</div></details>'}
     return '<section class="card crewcard" data-job="'+j.id+'"><div class="cc-head"><div class="grow"><h3>'+esc(j.d.name)+testTag+'</h3></div>'+pill(j.status)+'</div>'+
       '<div class="cc-sub cc-date">'+(onDate(j,t)?'<b>Today</b>':esc(fmtDate(j.d.moveDate)))+(dayTime(j,onDate(j,t)?t:j.d.moveDate)?' · '+fmtTime(dayTime(j,onDate(j,t)?t:j.d.moveDate)):'')+esc(dayTag(j,onDate(j,t)?t:j.d.moveDate))+(est?' · '+est:'')+(multiDay(j)&&!onDate(j,t)?'<br><small>'+esc(nDays(j)+' days: '+jobDays(j).map(function(x){return fmtDayShort(x.date)}).join(', '))+'</small>':'')+'</div>'+body+'</section>';
@@ -9110,7 +9226,7 @@ function payJobs(){
 }
 // name → {pid: payroll ID, wt: worker type, pt: pay type}, from the profiles
 function payPeople(){
-  var P=payUi(),m={},add=function(n,i,on){if(!n)return;i=i||{};m[n]={pid:String(i.payrollId||''),wt:String(i.workerType||''),pt:String(i.payType||''),on:on!==false,rec:true}};
+  var P=payUi(),m={},add=function(n,i,on){if(!n)return;i=i||{};m[n]={pid:String(i.payrollId||''),wt:String(i.workerType||''),pt:String(i.payType||''),rate:num(i.payRate),on:on!==false,rec:true}};
   if(!payAllPeople())(P.ppl||[]).forEach(function(r){add(r.name,{payrollId:r.payroll_id,workerType:r.worker_type,payType:r.pay_type},r.active)});
   else people.list.forEach(function(e){add(e.name,e.info,e.active)});
   return m;
@@ -9227,6 +9343,17 @@ function renderPayroll(){
   var R=P.R=payrollData(per);
   v.innerHTML=head+payCheckCard(R)+paySumCard(R)+payTipsCard(R)+payPunchCard(R)+payIdCard(R)+paySetCard(c);
 }
+// a screen's help text (batch 24): shown the first three times the app opens it, then folded behind a ? beside the
+// heading. Counted once an app start, on this device.
+var HELP_KEY='tally.help';
+function helpSeen(k){
+  if(!ui.helpCt)ui.helpCt={};if(!ui.helpN){try{ui.helpN=JSON.parse(localStorage.getItem(HELP_KEY)||'{}')||{}}catch(e){ui.helpN={}}}
+  if(!ui.helpCt[k]){ui.helpCt[k]=1;ui.helpN[k]=num(ui.helpN[k])+1;try{localStorage.setItem(HELP_KEY,JSON.stringify(ui.helpN))}catch(e){}}
+  return num(ui.helpN[k]);
+}
+function helpOpen(k){return helpSeen(k)<=3||!!(ui.help&&ui.help[k])}
+function helpBtn(k){if(helpSeen(k)<=3)return '';var on=!!(ui.help&&ui.help[k]);return '<button class="qhelp" data-act="help:tog" data-k="'+k+'" aria-expanded="'+on+'" aria-label="What this shows">?</button>'}
+function helpText(k,html,cls,style){return '<p class="'+(cls||'hint')+'" data-help="'+k+'"'+(helpOpen(k)?'':' hidden')+(style?' style="'+style+'"':'')+'>'+html+'</p>'}
 function payItem(k,html,btn){return '<div class="prit '+k+'"><span class="ic">'+(k==='warn'?'!':'i')+'</span><span class="tx">'+html+'</span>'+(btn||'')+'</div>'}
 function dayOfTs(ts){return fmtDate(iso(new Date(ts)))}
 function payCheckCard(R){
@@ -9244,24 +9371,30 @@ function payCheckCard(R){
 }
 function h2w(x){return x?x.toFixed(2):'—'}
 function paySumCard(R){
-  var c=R.cfg,P=payUi(),tipsOn=c.tips!=='off',comm=R.people.some(function(p){return p.comm>0}),pdOn=R.people.some(function(p){return p.pd>0}),ncol=4+(tipsOn?1:0)+(comm?1:0)+(pdOn?1:0);
+  // estimated wages (batch 24): only for the owner, who keeps each person's pay rate in their file (hiring details are
+  // the owner's; someone given Payroll alone never sees the rates). Hourly rates only: the regular hours and top-ups at
+  // the rate, overtime at 1.5 times, before taxes; tips, commission and per diem apart
+  var PP=payAllPeople()?payPeople():{},rateOf=function(n){var x=PP[n];return x&&x.pt==='Hourly'&&x.rate>0?x.rate:0};
+  var wageOf=function(p){var r=rateOf(p.name);return r?round2((num(p.reg)+num(p.top))*r+num(p.ot)*r*1.5):0},wg=R.people.some(function(p){return wageOf(p)>0});
+  var c=R.cfg,P=payUi(),tipsOn=c.tips!=='off',comm=R.people.some(function(p){return p.comm>0}),pdOn=R.people.some(function(p){return p.pd>0}),ncol=4+(wg?1:0)+(tipsOn?1:0)+(comm?1:0)+(pdOn?1:0);
   if(!R.people.length)return '<section class="card" id="prSum"><h2>Hours</h2><p class="hint">No hours'+(tipsOn?', tips':'')+' or commission in these days.</p></section>';
   var rows=R.people.map(function(p){var op=!!P.open[p.name];
     return '<tr class="prrow"><td><button class="prname" data-act="pr:who" data-n="'+esc(p.name)+'" aria-expanded="'+op+'">'+esc(p.name)+'</button>'+(p.pid?'<br><small>ID '+esc(p.pid)+'</small>':'')+(/1099/.test(p.wt)?'<br><small>1099</small>':'')+(p.openPast?'<br><small class="prwarn">still clocked in</small>':'')+'</td>'+
       '<td class="n">'+h2w(p.reg)+'</td><td class="n">'+h2w(p.ot)+'</td><td class="n"><b>'+h2w(p.total)+'</b>'+(p.top?'<br><small>+'+p.top.toFixed(2)+' top-up</small>':'')+'</td>'+
-      (tipsOn?'<td class="n">'+(p.tips?money(p.tips):'—')+'</td>':'')+(comm?'<td class="n">'+(p.comm?money(p.comm):'—')+'</td>':'')+(pdOn?'<td class="n">'+(p.pd?money(p.pd):'—')+'</td>':'')+'</tr>'+
+      (wg?'<td class="n">'+(wageOf(p)?money(wageOf(p)):'—')+'</td>':'')+(tipsOn?'<td class="n">'+(p.tips?money(p.tips):'—')+'</td>':'')+(comm?'<td class="n">'+(p.comm?money(p.comm):'—')+'</td>':'')+(pdOn?'<td class="n">'+(p.pd?money(p.pd):'—')+'</td>':'')+'</tr>'+
       (op?'<tr class="prdays"><td colspan="'+ncol+'">'+payDaysHtml(p,R)+'</td></tr>':'')}).join('');
-  var t=R.tot,tot='<tr class="prtot"><td>Total</td><td class="n">'+h2w(t.reg)+'</td><td class="n">'+h2w(t.ot)+'</td><td class="n">'+h2w(t.total)+(t.top?'<br><small>+'+t.top.toFixed(2)+' top-up</small>':'')+'</td>'+(tipsOn?'<td class="n">'+(t.tips?money(t.tips):'—')+'</td>':'')+(comm?'<td class="n">'+money(t.comm)+'</td>':'')+(pdOn?'<td class="n">'+money(t.pd)+'</td>':'')+'</tr>';
-  var kp='<div class="kpis k3"><div class="kpi"><b>'+R.people.length+'</b><span>'+(R.people.length===1?'Person':'People')+'</span></div><div class="kpi"><b>'+h2w(t.total)+'</b><span>Hours in all</span></div><div class="kpi"><b>'+h2w(t.ot)+'</b><span>Overtime</span></div></div>';
+  var wTot=round2(R.people.reduce(function(a,p){return a+wageOf(p)},0));
+  var t=R.tot,tot='<tr class="prtot"><td>Total</td><td class="n">'+h2w(t.reg)+'</td><td class="n">'+h2w(t.ot)+'</td><td class="n">'+h2w(t.total)+(t.top?'<br><small>+'+t.top.toFixed(2)+' top-up</small>':'')+'</td>'+(wg?'<td class="n">'+money(wTot)+'</td>':'')+(tipsOn?'<td class="n">'+(t.tips?money(t.tips):'—')+'</td>':'')+(comm?'<td class="n">'+money(t.comm)+'</td>':'')+(pdOn?'<td class="n">'+money(t.pd)+'</td>':'')+'</tr>';
+  var kp='<div class="kpis'+(wg?'':' k3')+'"><div class="kpi"><b>'+R.people.length+'</b><span>'+(R.people.length===1?'Person':'People')+'</span></div><div class="kpi"><b>'+h2w(t.total)+'</b><span>Hours in all</span></div><div class="kpi"><b>'+h2w(t.ot)+'</b><span>Overtime</span></div>'+(wg?'<div class="kpi"><b>'+money(wTot)+'</b><span>Est. wages</span></div>':'')+'</div>';
   var phone=['iphone','ipad','android'].indexOf(phoneKind())>=0||!!window.TallyNative;
   var exp=window.TALLY_ARTIFACT
     ?'<div class="row prexp"><button class="btn primary" data-act="pr:copy" data-w="sum">Copy the summary</button><button class="btn" data-act="pr:copy" data-w="days">Copy each day</button></div><p class="hint">Paste it into a spreadsheet. The MoveCrew app and website make these as an Excel file or a CSV, to send.</p>'+
       (P.copy?'<textarea class="prcopy" id="prCopy" rows="5" readonly aria-label="Copy this into a spreadsheet">'+esc(P.copy)+'</textarea>':'')
     :'<div class="row prexp"><button class="btn primary" data-act="pr:file" data-k="xlsx">'+(phone?'Send the Excel file':'Download the Excel file')+'</button><button class="btn" data-act="pr:file" data-k="csv">'+(phone?'Send a CSV':'Download a CSV')+'</button></div>'+
       '<p class="hint">The Excel file has a sheet for this summary, each day, every clock punch'+(tipsOn?' and the tips':'')+(comm?', and commission':'')+'. The CSV is the summary alone, one row a person, for a payroll company that imports a file.</p>';
-  return '<section class="card" id="prSum"><h2>'+(tipsOn&&comm?'Hours, tips and commission':tipsOn?'Hours and tips':comm?'Hours and commission':'Hours')+'</h2>'+kp+
-    '<div class="tblwrap" tabindex="0" role="region" aria-label="Hours by person"><table class="tbl prtbl"><tr><th>Employee</th><th class="n">Reg.</th><th class="n">OT</th><th class="n">Total</th>'+(tipsOn?'<th class="n">Tips</th>':'')+(comm?'<th class="n">Comm.</th>':'')+(pdOn?'<th class="n">Per diem</th>':'')+'</tr>'+rows+tot+'</table></div>'+
-    '<p class="hint">Tap a name for each day. Regular and overtime ('+esc(otWords(c))+') are hours worked: the time clock, or the time on jobs on days someone didn’t use it. A top-up is the rest of a job’s minimum when it ran short: in the total, paid at the regular rate, never overtime.'+(pdOn?' Per diem is the overnight per diem for nights away on a move, apart from the hours.':'')+'</p>'+exp+'</section>';
+  return '<section class="card" id="prSum"><div class="helprow" style="margin:0 0 10px"><h2>'+(tipsOn&&comm?'Hours, tips and commission':tipsOn?'Hours and tips':comm?'Hours and commission':'Hours')+'</h2>'+helpBtn('payroll')+'</div>'+kp+
+    '<div class="tblwrap" tabindex="0" role="region" aria-label="Hours by person"><table class="tbl prtbl"><tr><th>Employee</th><th class="n">Reg.</th><th class="n">OT</th><th class="n">Total</th>'+(wg?'<th class="n">Est. pay</th>':'')+(tipsOn?'<th class="n">Tips</th>':'')+(comm?'<th class="n">Comm.</th>':'')+(pdOn?'<th class="n">Per diem</th>':'')+'</tr>'+rows+tot+'</table></div>'+
+    helpText('payroll','Tap a name for each day. Regular and overtime ('+esc(otWords(c))+') are hours worked: the time clock, or the time on jobs on days someone didn’t use it. A top-up is the rest of a job’s minimum when it ran short: in the total, paid at the regular rate, never overtime.'+(pdOn?' Per diem is the overnight per diem for nights away on a move, apart from the hours.':'')+(wg?' Est. pay is the hours at each person’s hourly rate from their file, overtime at 1.5 times, before taxes and without tips.':''))+exp+'</section>';
 }
 function payDaysHtml(p,R){
   var ds=Object.keys(p.days).filter(function(d){return d>=R.per.from&&d<=R.per.to}).sort();
@@ -9341,9 +9474,9 @@ function hrsWeekHtml(){
       return '<td class="n'+(ot?' ot':'')+'">'+(bad?'<b class="badt" title="Still clocked in">!</b> ':'')+(ms>0?hrsH(ms):P.length?'0.00':'<span class="dim">–</span>')+'</td>'}).join('');
     var otW=c.otWeekOn&&tot>c.otWeek*36e5?tot-c.otWeek*36e5:0;
     return '<tr><td><button class="linkbtn" data-act="hr:who" data-who="'+esc(n)+'">'+esc(n)+'</button>'+(stale?'<br><small class="badt">Fix a punch</small>':'')+'</td><td class="n"><b>'+hrsH(tot)+'</b>'+(otW>0?'<br><small class="warnt">'+hrsH(otW)+' OT</small>':'')+'</td>'+cells+'</tr>'}).join('');
-  return '<section class="card" id="hrsWeek"><div class="row between"><h2 style="margin:0">'+esc(hrsWeekWords(days))+'</h2><div class="row"><button class="btn sm hrs-arr" data-act="hr:wk" data-d="-7" aria-label="The week before">‹</button>'+
+  return '<section class="card" id="hrsWeek"><div class="row between"><h2 style="margin:0">'+esc(hrsWeekWords(days))+'</h2><div class="row">'+helpBtn('hours')+'<button class="btn sm hrs-arr" data-act="hr:wk" data-d="-7" aria-label="The week before">‹</button>'+
       (days[0]>t||days[6]<t?'<button class="btn sm" data-act="hr:wk" data-d="0">This week</button>':'')+'<button class="btn sm hrs-arr" data-act="hr:wk" data-d="7" aria-label="The week after"'+(days[6]>=t?' disabled':'')+'>›</button></div></div>'+
-    '<p class="hint">Hours on the time clock, each day by when they clocked in, less breaks; '+esc(otWords(c))+'. Tap a name to see their punches and fix a day.</p>'+
+    helpText('hours','Hours on the time clock, each day by when they clocked in, less breaks; '+esc(otWords(c))+'. Tap a name to see their punches and fix a day.')+
     (ppl.length?'<div class="tblwrap" tabindex="0" role="region" aria-label="Hours this week"><table class="tbl hrs-tbl">'+head+rows+'</table></div>':'<p class="hint">No one used the time clock this week.</p>')+
     // someone with no punches that week (forgot to clock in, all week): their week, to add a shift
     (others.length?'<div class="row hrs-other"><label for="hrsOther">Someone not listed? To add a shift:</label><select id="hrsOther" data-hrp="1"><option value="">Pick someone</option>'+others.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select></div>':'')+'</section>';
@@ -13644,10 +13777,18 @@ document.addEventListener('click',function(e){
     case 'guide:hide':{var hS=state.settings,hg=hS.guide=Object.assign({},guideOf(hS));if(hg.hide)delete hg.hide;else hg.hide=Date.now();save();renderSettings();toast(hg.hide?'The guide stays in Setup.':'It’s back on Today.');break}
     case 'set:back':ui.setSec='';renderSettings();window.scrollTo(0,0);break;
     case 'tab':if(t.dataset.f)ui.filter=t.dataset.f;if(t.dataset.tab==='history'&&ui.tab!=='history')histReset();if(t.dataset.tab==='settings'){ui.setSec='';ui.setQ=''}ui.tab=t.dataset.tab;ui.armed='';render();var vw=$('#view');vw.classList.remove('view-in');void vw.offsetWidth;vw.classList.add('view-in');window.scrollTo(0,0);if(t.dataset.to){var to=$('#'+t.dataset.to);if(to)to.scrollIntoView({block:'start'})}break;
-    case 'inc':case 'dec':{var id=t.dataset.id,n=(d.items[id]||0)+(a==='inc'?1:-1);if(n<=0)delete d.items[id];else d.items[id]=n;var o=$('#q_'+id);if(o)o.textContent=n>0?n:0;save();updateQuote();break}
+    case 'inc':case 'dec':{var id=t.dataset.id,n=(d.items[id]||0)+(a==='inc'?1:-1);if(n<=0)delete d.items[id];else d.items[id]=n;var o=$('#q_'+id);if(o)o.textContent=n>0?n:0;save();updateQuote();qnUpd();break}
     case 'q:step':ui.qstep=Math.max(1,Math.min(3,+t.dataset.s));renderQuote();window.scrollTo(0,0);break;
     case 'q:save':saveQuote('save');break;
     case 'q:book':saveQuote('book');break;
+    // batch 24: a number up top opens what changes it; Pack day needed?; a screen's ?
+    case 'q:fix':{var qf=t.dataset.f;
+      if(qf==='items'){if(ui.qstep!==2){ui.qstep=2;renderQuote()}var qgr=$('#qGroups');if(qgr&&qgr.scrollIntoView)try{qgr.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}break}
+      ui.open['q:adj']=true;if(ui.qstep!==3){ui.qstep=3;renderQuote()}else{var qad=$('details[data-k="q:adj"]');if(qad)qad.open=true}
+      var qel=$(qf==='truck'?'[data-d="truckId"]':'[data-d="crew"]');if(qel){try{qel.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}try{qel.focus({preventScroll:true})}catch(e){qel.focus()}}
+      break}
+    case 'q:pack':{var qpd=state.draft;qpd.packWant=t.dataset.v==='1';if(qpd.packWant&&!qpd.packDate)qpd.packDate=qPackDef(qpd);save();var qpk=$('#qPack');if(qpk)qpk.outerHTML=qPackHtml(qpd,S);break}
+    case 'help:tog':{var hk=t.dataset.k;ui.help=ui.help||{};ui.help[hk]=!ui.help[hk];t.setAttribute('aria-expanded',String(ui.help[hk]));$$('[data-help="'+hk+'"]').forEach(function(p){p.hidden=!ui.help[hk]});break}
     case 'dp:time':{var dpT=state.draft;dpT.time=t.dataset.t||'';var dpXt=dayPlanOf(dpT,calc(dpT,S),S),dpFt=dpXt?fitAt(dpXt.P,dpXt.need,hmMin(dpT.time)):null;dpT.slots=dpFt&&dpFt.ok?dpFt.trucks:[];ui.armed='';save();updateQuote();break}
     case 'dp:day':{var dpD=state.draft;dpD.moveDate=t.dataset.d||dpD.moveDate;dpD.time=t.dataset.t||'';var dpXd=dayPlanOf(dpD,calc(dpD,S),S),dpFd=dpXd?fitAt(dpXd.P,dpXd.need,hmMin(dpD.time)):null;dpD.slots=dpFd&&dpFd.ok?dpFd.trucks:[];ui.armed='';save();updateQuote();toast('Moved to '+fmtDate(dpD.moveDate)+' at '+fmtTime(dpD.time)+(dpD.slots.length?' in '+slotWords(S,dpD.slots):'')+'.');break}
     case 'dp:lane':{if(Date.now()-dpDragAt<250)break;var dpS=dpTimeAt(t,e.clientX);if(dpS!=null)dpPlace(t.dataset.lane,dpS);break}

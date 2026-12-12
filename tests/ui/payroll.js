@@ -196,7 +196,7 @@ function unzip(bytes) {
   click($$('#more [data-act="pv:set"]').find((b) => b.dataset.staff === 'Marcus')); await sleep(15);
   T.ui.tab = 'crew'; T.ui.crewView = 'history'; T.render(); await sleep(15); await A.openCard('pj1');
   const card = () => txt($('#view details.hcard[data-job="pj1"]') || $('#view'));
-  ok(/Tip from the customer: \$90: Andre \$20, Marcus \$70\. Split by/.test(card()) && !!$('#view [data-act="tip:open"][data-id="pj1"]'), L('Marcus, the lead, sees the split on the job card, and Change the split'));
+  ok(/Tip from the customer\s*\$90/.test(card()) && /Andre[^$]*\$20(?!\d)/.test(card()) && /Marcus[^$]*\$70(?!\d)/.test(card()) && /Split by/.test(card()) && $$('#view details.hcard[data-job="pj1"] .tiprow').length === 2 && !!$('#view [data-act="tip:open"][data-id="pj1"]'), L('Marcus, the lead, sees the split on the job card, a row a person (batch 24), and Change the split'));
   click('#view [data-act="tip:open"][data-id="pj1"]'); await sleep(10);
   fire('[data-tipn="Marcus"]', '45'); fire('[data-tipn="Andre"]', '45'); click('#view [data-act="tip:save"]'); await sleep(15);
   ok(J1.tipSplit.amts.Marcus === 45 && J1.tipSplit.by === 'Marcus' && /Split by Marcus/.test(card()), L('he splits it again himself'));
