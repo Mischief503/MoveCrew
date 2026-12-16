@@ -1266,6 +1266,16 @@ details.acc.needs>summary .ico{width:19px;height:19px;color:var(--warn)}
 .qhelp[aria-expanded="true"]{background:var(--text);color:var(--card);border-color:var(--text)}
 .helprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .helprow h1,.helprow h2{margin:0;min-width:0}
+/* batch 25: a thumbs up for a good customer, and movers near the new home */
+.thumbbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.thumbbtn.on{background:var(--okSoft);border-color:var(--ok)}
+.thumbbox .hint{margin:8px 0 0}
+.thumbnote,.sthumb{display:flex;align-items:center;gap:8px}
+.thumbnote .ico,.sthumb .ico{width:20px;height:20px}
+.sthumb{margin:6px 0 2px;font-size:13px;color:var(--text)}
+.cm-near .nearco{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line2)}
+.cm-near .nearco b{display:block}
+.cm-near .nearco small{display:block;font-size:12.5px}
 </style>
 <style id="splashCss">
 /* the loading screen: a hand truck with boxes, rolling (Richie, Nov 6), in the new icon's colours */
@@ -1866,6 +1876,7 @@ var commsApi={
   custInvite:function(id,url){return commsPost({action:'invite_app',jobId:id,url:url})},
   quoteText:function(id,url){return commsPost({action:'quote_text',jobId:id,url:url})},
   salesText:function(id,body){return commsPost({action:'sales_text',jobId:id,body:body})},
+  thumbs:function(ids){return commsPost({action:'thumbs',jobIds:ids})},   // thumbs up from MoveCrew crews, for leads, quotes and jobs (batch 25)
   // the newest call to the company line in the last minute and a half (Sales, batch 3: who's calling, on screen)
   ringing:function(){
     return sb.from('comm_log').select('id,party,from_number,job_id,status,created_at').eq('org_id',ORG).eq('channel','call').eq('direction','in')
@@ -2217,7 +2228,7 @@ var CATS=['Living room','Bedroom','Dining','Kitchen & laundry','Office','Boxes',
 function defaultSettings(){return {
   company:'Your Moving Co.',
   rates:{r2:140,r3:195,r4:250},
-  minHours:3,prod:45,mph:30,shopAddress:'',shopTravel:true,lateMins:30,activities:['Job day','Warehouse','Dump run','Truck and shop upkeep','Other'],truckFee:45,includedMiles:20,mileRate:1.5,stairFee:25,packPerBox:8,packRate:8,boxPrice:3,dishMin:30,nightFee:0,perDiem:0,perDiemTo:'company',perDiemCrew:0,valRate:10,valMinLb:6,valDed:0,cardFeePct:3,cashDiscPct:3,sto:{units:stoUnitsDef(),rate:150,fee:0,addr:''},ldMiles:0,ldRates:[{to:500,r:55},{to:1000,r:70},{to:1500,r:82},{to:2000,r:92},{to:2500,r:100},{to:0,r:108}],ldMinLbs:2000,ldFuelPct:0,ldSpread:5,ldMiDay:500,ldEst:'nb',usdot:'',mcNo:'',taxPct:0,depositPct:25,ntePct:15,quoteDays:30,commPct:0,crewCost:24,
+  minHours:3,prod:45,mph:30,shopAddress:'',shopTravel:true,lateMins:30,suggestMi:25,activities:['Job day','Warehouse','Dump run','Truck and shop upkeep','Other'],truckFee:45,includedMiles:20,mileRate:1.5,stairFee:25,packPerBox:8,packRate:8,boxPrice:3,dishMin:30,nightFee:0,perDiem:0,perDiemTo:'company',perDiemCrew:0,valRate:10,valMinLb:6,valDed:0,cardFeePct:3,cashDiscPct:3,sto:{units:stoUnitsDef(),rate:150,fee:0,addr:''},ldMiles:0,ldRates:[{to:500,r:55},{to:1000,r:70},{to:1500,r:82},{to:2000,r:92},{to:2500,r:100},{to:0,r:108}],ldMinLbs:2000,ldFuelPct:0,ldSpread:5,ldMiDay:500,ldEst:'nb',usdot:'',mcNo:'',taxPct:0,depositPct:25,ntePct:15,quoteDays:30,commPct:0,crewCost:24,
   trucks:[{id:'t26',name:'Box 1 (26 ft)',cf:1700},{id:'t20',name:'Box 2 (20 ft)',cf:1000},{id:'t16',name:'Van (16 ft)',cf:800}],
   crew:['Marcus','Dee','Luis','Tanya','Andre','Kim'],ccStaff:[],hr:[],
   sources:['Google','Referral','Yelp','Facebook','Repeat customer','Other'],
@@ -2281,6 +2292,7 @@ var RANK={active:0,booked:1,quoted:2,lead:3,done:4,storage:4.5,paid:5,lost:6};
 var OPT_GROUPS=[['field','Crew and field'],['bill','Billing out'],['clock','Time clock'],['price','Quotes and pricing'],['forms','Paperwork'],['pay','Payments'],['cust','Customer app'],['texts','Texts'],['office','Office']];
 var OPTS=[
   {g:'field',k:'eta',t:'Arrival text at Start job',h:'Crew leads can text the customer how long until the crew arrives.'},
+  {g:'field',k:'thumbs',t:'Thumbs up for good customers',h:'After a move, the crew lead (or the office) can give the customer a thumbs up. When that customer asks you for another move, you see how many thumbs up MoveCrew crews gave them. There’s no thumbs down, and customers never see it.'},
   {g:'field',k:'confirm',t:'Crew confirm their jobs',h:'Everyone booked on a job taps “Confirm I’ll be there”, and the office sees who hasn’t.'},
   {g:'field',k:'tally',t:'Load tally',h:'Check items off on the job card as they’re loaded and delivered.'},
   {g:'field',k:'updates',t:'Quick updates',h:'“On my way”, “Arrived at pickup” and more, sent to the office and crew from the job card.'},
@@ -2326,6 +2338,8 @@ var OPTS=[
   {g:'pay',k:'cashDisc',def:false,t:'Cash discount',h:'The bill is the card price, and paying by cash, check or Zelle takes a percent off: a credit on the bill when the payment is recorded. Quotes and bills say so. It works in every state. A company uses this or the card fee, not both.',n:{p:'cashDiscPct',l:'Cash discount (%)',step:'0.1'}},
   {g:'cust',k:'custBook',t:'Customers book their own quote',h:'In the customer app they accept the quote and book it. It shows in Needs scheduling for dispatch to add the truck and crew.'},
   {g:'cust',k:'custTips',t:'Tips for the crew',h:'When the bill is paid after the move, the customer sees the subtotal, picks a tip (or No tip), then the final total: in the customer app, and on the crew’s or the office’s Collect payment. The tip goes to the movers on the job, apart from the bill, split the way Payroll settings say.'},
+  {g:'cust',k:'suggestOthers',t:'Show customers movers near their new home',h:'A customer who moves far from your shop sees up to three MoveCrew movers near their new home in the customer app, from the companies that asked to be suggested.',n:{p:'suggestMi',l:'When they move more than this many miles from your shop',step:'5'}},
+  {g:'cust',k:'suggestMe',def:false,t:'Suggest us to customers moving near us',h:'MoveCrew’s customer app can suggest your company to another MoveCrew company’s customer who moves within 60 miles of your shop. They reach you only by asking for a quote. It needs your shop address in Setup › Company.'},
   {g:'texts',p:'comms.alerts.assigned',t:'Text crew when they’re put on a job',h:'And when they’re taken off one.'},
   {g:'texts',p:'comms.alerts.moved',t:'Text the crew when a job moves',h:'To a new day or time.'},
   {g:'texts',p:'comms.alerts.tomorrow',t:'Texts the evening before',h:'Everyone gets their jobs for tomorrow, and the office gets who hasn’t confirmed.'},
@@ -3669,6 +3683,7 @@ var ICON={
   closeout:'<svg viewBox="0 0 24 24"><path d="M9 3.5h6v3H9z"/><path d="M15 5h3.5v16h-13V5H9"/><path d="M8.8 13.6l2.3 2.3 4.4-4.6"/></svg>',
   // batch 24: on buttons and fields, not on the bar
   cup:'<svg viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c0 1.2 1 1.6 1 2.8M12 3.5c0 1.2 1 1.6 1 2.8"/></svg>',
+  thumb:'<svg viewBox="0 0 24 24"><path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9z"/></svg>',
   stop:'<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>',
   play:'<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>',
   pencil:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'
@@ -4835,7 +4850,7 @@ function renderCs(){
   if(!c||!m){if(c){clearInterval(csTimer);csTimer=null;ui.cs=null}el.hidden=true;el.innerHTML='';syncLock();return}
   var T=csTitle(m,c),body=c.kind==='book'?csBookHtml(m):c.kind==='sign'?csSignHtml(m):c.kind==='pay'?csPayHtml(m,c):c.kind==='again'?csAgainHtml(m,c):csThanksHtml(m,c);
   var prev=$('.sheet-body',el),keep=prev&&c.kind!=='sign'?prev.scrollTop:0;
-  el.innerHTML='<div class="scrim" data-act="cs:close"></div><div class="panel" role="dialog" aria-modal="true" aria-label="'+esc(T)+'"><div class="sheet-head"><div><h2>'+esc(T)+'</h2><small>'+esc(m.company||'')+'</small></div><button class="btn sm" data-act="cs:close">Close</button></div><div class="sheet-body">'+body+'</div></div>';
+  el.innerHTML='<div class="scrim" data-act="cs:close"></div><div class="panel" role="dialog" aria-modal="true" aria-label="'+esc(T)+'"><div class="sheet-head"><div><h2>'+esc(T)+'</h2><small>'+esc((c.co&&c.co.name)||m.company||'')+'</small></div><button class="btn sm" data-act="cs:close">Close</button></div><div class="sheet-body">'+body+'</div></div>';
   el.hidden=false;syncLock();
   var nb=$('.sheet-body',el);if(nb&&keep)nb.scrollTop=keep;
   if(c.kind==='sign'&&$('#sigPad'))initSig();
@@ -4962,15 +4977,62 @@ function custByHtml(m){
   return '<section class="card cm-by"><small class="cm-lbl">Your move was done by</small><h2 class="cm-co">'+esc(co)+'</h2>'+
     ((crew||m.d.moveDate)?'<p class="cm-sub">'+esc([crew,m.d.moveDate?fmtDate(m.d.moveDate):''].filter(Boolean).join(' · '))+'</p>':'')+
     (ph?'<div class="row" style="margin-top:8px"><b class="grow">'+esc(fmtPhone(ph))+'</b>'+(dig?'<a class="btn sm" href="tel:'+esc(dig)+'">Call</a><a class="btn sm" href="sms:'+esc(dig)+'">Text</a>':'')+'</div>':'')+
-    (custCanAgain(m)?'<button class="btn primary bigbtn" data-act="cs:again" data-k="'+esc(custKeyOf(m))+'">Book another move</button><p class="hint cm-center">Tell '+esc(co)+' what’s moving and the days that work. They call you back to set it up.</p>':'')+'</section>';
+    (custCanAgain(m)?'<button class="btn primary bigbtn" data-act="cs:again" data-k="'+esc(custKeyOf(m))+'">Book another move</button><p class="hint cm-center">Tell '+esc(co)+' what’s moving and the days that work. They call you back to set it up.</p>':'')+'</section>'+custNearHtml(m);
 }
-function csAgainStart(m){
+/* ---------- movers near the new home (batch 25, Dec 16) ----------
+   Richie: "That app suggest a new company in the area of the new house". A customer who moved farther from the
+   company's shop than Options › Show customers movers near their new home says (25 mi to start) sees, under Your move
+   was done by, up to three MoveCrew companies within 60 mi of the new home, from the ones that asked to be suggested
+   (Options › Suggest us to customers moving near us, off to start). Ask for a quote opens Book another move for that
+   company. The hosted app asks the server (cust_near, with where the new home is from geocode); the claude.ai copy uses
+   its sample companies, and a request to one of them is only pretended (they aren't in this copy). */
+var NEAR_MI=60;
+function nearAway(S){var v=num(S&&S.suggestMi);return v>0?v:25}
+// how far the new home is from the shop: the quote's drive back, else a straight line, else the move's miles
+function newHomeMiles(j,S){
+  var d=j.d||{},b=num(d.milesBack);if(b>0)return b;
+  var sh=S.shopGeo&&S.shopGeo.lat?S.shopGeo:townOf(S.shopAddress),to=townOf(d.to);
+  if(sh&&to)return geoMiles(sh,to);
+  return num(d.miles)||0;
+}
+function custNear(m){
+  var sg=m?custStage(m):'';if(sg!=='done'&&sg!=='due')return [];   // as Your move was done by: once the move is done
+  if(custLive()){
+    var C=window.tallyCust,k=custKeyOf(m);C.near=C.near||{};
+    if(C.near[k]===undefined){C.near[k]=null;custNearAsk(m,k)}
+    return (C.near[k]&&C.near[k].near)||[];
+  }
+  var S=state.settings,j=byId(m.id);if(!j||!opt('suggestOthers'))return [];
+  if(!(newHomeMiles(j,S)>nearAway(S)))return [];
+  var home=townOf(j.d.to);if(!home)return [];
+  var cat=(S.catalog||[]).map(function(i){return {id:i.id,name:i.name,cat:i.cat}});
+  return DESK_SAMPLES.map(function(x){var g=townOf(x.addr);return g?{org:x.id,name:x.name,phone:'',miles:Math.max(1,Math.round(geoMiles(home,g))),sample:true,catalog:cat}:null})
+    .filter(function(x){return x&&x.miles<=NEAR_MI}).sort(function(a,b){return a.miles-b.miles}).slice(0,3);
+}
+function custNearAsk(m,k){
+  var C=window.tallyCust,to=String((m.d&&m.d.to)||'');
+  var go=function(g){return C.act('near',m.org,m.id,g?{lat:g.lat,lon:g.lon}:{}).then(function(r){C.near[k]=r&&r.ok?r:{near:[]};if(C.near[k].near&&C.near[k].near.length)render()},function(){C.near[k]={near:[]}})};
+  (to?geocode(to).then(function(g){return g},function(){return null}):Promise.resolve(null)).then(go);
+}
+function custNearHtml(m){
+  var L=custNear(m);if(!L.length)return '';
+  var town=townPart(m.d.to)||'your new home';
+  return '<section class="card cm-near"><small class="cm-lbl">Movers near your new home</small><h2 class="cm-co">Moving again from '+esc(town)+'?</h2>'+
+    '<p class="cm-sub">These MoveCrew movers are close to your new place.</p>'+
+    L.map(function(c){var dig=String(c.phone||'').replace(/[^0-9+]/g,'');
+      return '<div class="nearco"><div class="grow"><b>'+esc(c.name)+'</b><small>About '+c.miles+' mi away</small></div>'+
+        (dig?'<a class="btn sm" href="tel:'+esc(dig)+'">Call</a>':'')+
+        '<button class="btn sm primary" data-act="cs:nearq" data-k="'+esc(custKeyOf(m))+'" data-org="'+esc(c.org)+'">Ask for a quote</button></div>'}).join('')+'</section>';
+}
+// Book another move's items: the company's own, or the suggested mover's
+function csCat(m,c){return c&&c.co?(c.co.catalog||[]):custCatalog(m)}
+function csAgainStart(m,co){
   var me=custSelf();
-  csOpen('again',m,{f:{from:m.d.to||'',to:'',d1:'',d2:'',items:{},note:'',name:me.name||m.d.name||'',phone:me.phone||m.d.phone||''},sent:false});
+  csOpen('again',m,{co:co||null,f:{from:m.d.to||'',to:'',d1:'',d2:'',items:{},note:'',name:me.name||m.d.name||'',phone:me.phone||m.d.phone||''},sent:false});
 }
 function csAgainN(f){return Object.keys(f.items).reduce(function(a,k){return a+(f.items[k]||0)},0)}
 function csAgainHtml(m,c){
-  var f=c.f,cat=custCatalog(m),n=csAgainN(f),co=esc(m.company||'your mover'),t=todayISO();
+  var f=c.f,cat=csCat(m,c),n=csAgainN(f),co=esc((c.co&&c.co.name)||m.company||'your mover'),t=todayISO();
   if(c.sent)return '<div class="cm-thanks"><p class="big">Sent!</p><p class="hint">'+co+' has your move request: '+esc(reqRange({from:f.d1,to:f.d2}))+', '+n+' item'+(n===1?'':'s')+'. They’ll call or text you at '+esc(fmtPhone(f.phone))+' to set the day and the price.</p><button class="btn primary bigbtn" data-act="cs:close">Done</button></div>';
   var rooms=custCats(cat).map(function(cn,gi){
     var its=cat.filter(function(i){return i.cat===cn}),rn=its.reduce(function(a,i){return a+(f.items[i.id]||0)},0),k='csr:'+gi;
@@ -4990,7 +5052,7 @@ function csAgainHtml(m,c){
 }
 // + or − on an item: the counts change where they are (the sheet isn't drawn again, so nothing typed is lost)
 function csAgainStep(m,id,d){
-  var c=ui.cs;if(!c||c.kind!=='again'||c.sent)return;var f=c.f,cat=custCatalog(m),it=cat.filter(function(i){return i.id===id})[0];if(!it)return;
+  var c=ui.cs;if(!c||c.kind!=='again'||c.sent)return;var f=c.f,cat=csCat(m,c),it=cat.filter(function(i){return i.id===id})[0];if(!it)return;
   var v=Math.max(0,Math.min(99,(f.items[id]||0)+d));if(v)f.items[id]=v;else delete f.items[id];
   var o=$('#csi_'+id);if(o)o.textContent=v;
   var gi=custCats(cat).indexOf(it.cat),rn=cat.filter(function(i){return i.cat===it.cat}).reduce(function(a,i){return a+(f.items[i.id]||0)},0),g=$('#csrn_'+gi);if(g)g.textContent=rn?rn+' item'+(rn===1?'':'s'):'';
@@ -5023,15 +5085,17 @@ function csAgainGo(m){
   f.d2=f.d2||f.d1;
   var why=csAgainWhy(f);if(why)return csFail(why);
   var body={from:String(f.from).trim(),to:String(f.to).trim(),d1:f.d1,d2:f.d2,items:clone(f.items),note:String(f.note||'').trim().slice(0,600),name:String(f.name).trim(),phone:String(f.phone).trim()};
+  if(c.co&&!c.co.sample)body.to_org=c.co.org;   // a mover suggested near the new home (batch 25)
   if(custLive()){
     c.busy=true;renderCs();
     custAct('request',m,body).then(function(r){
       c.busy=false;
       if(!r||!r.ok){renderCs();csFail((r&&r.message)||'Could not send it. Try again.');return}
-      c.sent=true;window.tallyCust.refresh().then(function(){if(r.jobId)ui.csMove=(m.org?m.org+'/':'')+r.jobId;render();renderCs()});
+      var og=body.to_org||m.org;c.sent=true;window.tallyCust.refresh().then(function(){if(r.jobId)ui.csMove=(og?og+'/':'')+r.jobId;render();renderCs()});
     });
     return;
   }
+  if(c.co){c.sent=true;render();renderCs();return}   // a sample mover: not in this copy, so the request is only pretended
   var S=state.settings,j=newJob(Object.assign(blankDraft(),{name:body.name,phone:body.phone,email:m.d.email||'',source:'Customer app',time:'',from:body.from,to:body.to,items:clone(body.items),
     notes:body.note?'From the customer: '+body.note:''}),S,'lead');
   j.req={at:Date.now(),by:'customer',from:body.d1,to:body.d2,note:body.note};
@@ -5211,6 +5275,7 @@ document.addEventListener('click',function(e){
     case 'cs:revlink':if(m)custReviewed(m,'went');clearInterval(csTimer);csTimer=null;setTimeout(function(){if(ui.cs&&ui.cs.kind==='thanks')csClose();else render()},300);break;   // the link opens the page itself
     case 'cs:prof':csProfSave();break;
     case 'cs:again':if(m)csAgainStart(m);break;
+    case 'cs:nearq':if(m){var nq=custNear(m).filter(function(x){return x.org===t.dataset.org})[0];if(nq)csAgainStart(m,nq)}break;
     case 'cs:itinc':case 'cs:itdec':if(m)csAgainStep(m,t.dataset.id,a==='cs:itinc'?1:-1);break;
     case 'cs:againgo':if(m)csAgainGo(m);break;
     case 'cs:install':{var ip=window.__tallyInstall;if(!ip)break;window.__tallyInstall=null;try{ip.prompt();(ip.userChoice||Promise.resolve()).then(function(){renderTab()},function(){renderTab()})}catch(x){renderTab()}break}
@@ -6097,7 +6162,7 @@ function renderSheet(){
   el.innerHTML='<div class="scrim" data-act="sheet:close"></div><div class="panel" role="dialog" aria-modal="true" aria-label="Job details">'+
    '<div class="sheet-head"><div><h2>'+esc(jobName(j))+'</h2><div style="margin-top:4px">'+pill(j.status)+(j.closed?' <span class="pill">Closed out</span>':'')+(j.test?' <span class="pill" style="border:1px dashed var(--muted);background:transparent">Test</span>':'')+' <small>'+sheetKindLine(j)+(['active','done','paid'].indexOf(j.status)>=0&&leadOf(j)?' · Lead: '+esc(leadOf(j)):'')+'</small></div></div><button class="btn sm" data-act="sheet:close" id="sheetClose">Close</button></div>'+
    '<div class="sheet-body">'+lateNote+rail+(j.closed?billLockHtml(j):'')+
-   sheetMoney(j)+rqSheetTop(j)+reqSheetTop(j)+salesSheetTop(j)+
+   sheetMoney(j)+rqSheetTop(j)+reqSheetTop(j)+salesSheetTop(j)+thumbSheetHtml(j)+
    (stoIs(j)&&!na?'':'<div class="row sec">'+(na?'<button class="btn primary grow" data-act="'+na.act+'"'+(na.attrs||'')+'>'+na.label+'</button>':'')+(na&&na.act==='sh:requote'||stoIs(j)||!billOpen(j)?'':'<button class="btn grow" data-act="sh:requote">Edit quote</button>')+'</div>')+
    (stoIs(j)?stoSheetHtml(j):'<div class="sec" data-meta="'+esc(fmtDate(j.d.moveDate)+(j.d.moveDate&&j.d.time?' · '+fmtTime(j.d.time):''))+'"><h3>Schedule</h3>'+clash+(j.closed?'<fieldset class="lockfs" disabled>':'')+'<div class="grid2 stack">'+
      fld('Date','<input type="date" data-j="moveDate" data-re="1" value="'+esc(j.d.moveDate)+'">')+
@@ -7974,7 +8039,7 @@ function salesCard(j){
     :office?'<label class="sown"><span>Working it</span><select data-sown="'+id+'" aria-label="Who’s working '+esc(j.d.name||'this lead')+'">'+ownerOpts(own)+'</select></label>'
     :own?'<div class="sown"><span>Working it:</span> <b>'+esc(own===me?'You':own)+'</b></div>'
     :'<div class="sown"><span>No one is working it yet.</span>'+(me?'<button class="btn sm" data-act="sl:take" data-id="'+id+'">Take it</button>':'')+'</div>';
-  var nextLn='<div class="snext">'+(ln.cls?'<span class="pill '+ln.cls+'">'+esc(ln.t)+'</span>':esc(ln.t))+'</div>';
+  var nextLn='<div class="snext">'+(ln.cls?'<span class="pill '+ln.cls+'">'+esc(ln.t)+'</span>':esc(ln.t))+'</div>'+thumbLine(j);
   var btns=open?'<div class="row sbtns">'+(j.d.phone?'<button class="btn sm" data-act="sl:call" data-id="'+id+'">Call</button><button class="btn sm'+(pm==='tx'?' on':'')+'" data-act="sl:p" data-m="tx" data-id="'+id+'" aria-expanded="'+(pm==='tx')+'">Text</button>':'')+
       '<button class="btn sm'+(pm==='log'?' on':'')+'" data-act="sl:p" data-m="log" data-id="'+id+'" aria-expanded="'+(pm==='log')+'">Log a call</button>'+
       '<button class="btn sm'+(pm==='back'?' on':'')+'" data-act="sl:p" data-m="back" data-id="'+id+'" aria-expanded="'+(pm==='back')+'">Call back</button>'+
@@ -8043,6 +8108,68 @@ function salesLost(j,k){
   setStatus(j,'lost');logEv(j,'Marked lost by '+salesWho()+': '+w[1].toLowerCase());
 }
 // the job sheet: who's working an open lead or quote, and what's next, with a way to the Sales board
+/* ---------- a thumbs up for a good customer (batch 25, Dec 16) ----------
+   Richie: "the crew lead can leave reviews for the customer so the next company can see if they are a good customer";
+   then: a thumbs up only, no thumbs down, and the customer never sees it. After the move (Complete or Paid) the crew
+   lead, or the office, taps Thumbs up; it's kept on the job with the customer's phone and email as keys (j.thumb
+   {by, at, pk, ek}). When that customer asks for another move, the office sees how many thumbs up they have: from this
+   company's own jobs in the claude.ai copy, and from every MoveCrew company's crews in the hosted app (the server's
+   'thumbs' counts them, never saying which company gave them). Options › Thumbs up for good customers. */
+function thumbKeys(j){var d=(j&&j.d)||{},p=String(d.phone||'').replace(/\D/g,'');return {pk:p.length>=10?p.slice(-10):'',ek:d.email?emailKey(d.email):''}}
+function thumbOn(j){return !!(j&&j.thumb&&j.thumb.at)}
+function thumbHosted(){return !window.TALLY_ARTIFACT&&sync.mode==='shared'&&!!(window.tallyComms&&window.tallyComms.thumbs)}
+// who sees how many thumbs up a customer has: the office and the call center, as on the server (salesMay)
+function thumbSees(){var r=state.ui.role;return r==='owner'||r==='dispatch'||r==='callcenter'||ccHouse()}
+var thumbCache={},thumbWant={},thumbT=0;
+function thumbAsk(id){if(thumbCache[id]||thumbWant[id])return;thumbWant[id]=1;clearTimeout(thumbT);thumbT=setTimeout(thumbGo,250)}
+function thumbGo(){
+  var ids=Object.keys(thumbWant).slice(0,60);if(!ids.length)return;
+  ids.forEach(function(id){delete thumbWant[id];thumbCache[id]={n:0,wait:1}});
+  window.tallyComms.thumbs(ids).then(function(r){
+    var m=(r&&r.ok&&r.thumbs)||{};ids.forEach(function(id){thumbCache[id]=m[id]||{n:0}});
+    if(ids.some(function(id){return thumbCache[id].n>0}))softRefresh();
+  },function(){ids.forEach(function(id){thumbCache[id]={n:0}})});
+  if(Object.keys(thumbWant).length)thumbT=setTimeout(thumbGo,250);
+}
+// how many thumbs up this customer has from their other moves: {n, last}
+function thumbCount(j){
+  if(!j||!opt('thumbs')||!thumbSees())return {n:0};
+  var k=thumbKeys(j),n=0,last=0;if(!k.pk&&!k.ek)return {n:0};
+  if(thumbHosted()){var c=thumbCache[j.id];if(!c){thumbAsk(j.id);return {n:0}}return c}
+  state.jobs.forEach(function(x){
+    if(x.id===j.id||x.test||!thumbOn(x))return;var t=x.thumb;
+    if((k.pk&&t.pk===k.pk)||(k.ek&&t.ek===k.ek)){n++;if(t.at>last)last=t.at}
+  });
+  return {n:n,last:last};
+}
+function thumbWords(c){var h=thumbHosted();return c.n===1?'a thumbs up from '+(h?'a MoveCrew crew':'one of your crews'):c.n+' thumbs up from '+(h?'MoveCrew crews':'your crews')}
+// on a Sales card: one short line
+function thumbLine(j){if(!isOpenQuote(j))return '';var c=thumbCount(j);return c.n>0?'<div class="sthumb">'+ico('thumb')+'<span><b>Good customer</b> · '+esc(thumbWords(c))+'</span></div>':''}
+// at the top of a job sheet: the count on a job still to do, the button on a finished one
+function thumbSheetHtml(j){
+  if(!j||!opt('thumbs'))return '';
+  if(['done','paid'].indexOf(j.status)>=0)return canEditJobs()?thumbBoxHtml(j,myName()):'';
+  if(['lead','quoted','booked','active'].indexOf(j.status)<0)return '';
+  var c=thumbCount(j);if(!(c.n>0))return '';
+  return '<div class="note thumbnote">'+ico('thumb')+'<span><b>Good customer</b> · '+esc(thumbWords(c))+(c.last?(c.n===1?', in ':', the last in ')+esc(new Date(c.last).toLocaleDateString('en-US',{month:'long',year:'numeric'})):'')+'.</span></div>';
+}
+// the button: the crew lead's card and the office's sheet, after the move
+function thumbBoxHtml(j,who){
+  if(!opt('thumbs')||['done','paid'].indexOf(j.status)<0)return '';
+  var k=thumbKeys(j);if(!k.pk&&!k.ek)return '';
+  var on=thumbOn(j),nm=esc(String(j.d.name||'the customer').split(' ')[0]);
+  return '<div class="cc-sec thumbbox"><h4>Good customer?</h4>'+
+    '<button class="btn thumbbtn'+(on?' on':'')+'" data-act="thumb:tog" data-id="'+esc(j.id)+'" data-who="'+esc(who||'')+'" aria-pressed="'+on+'">'+ico('thumb')+(on?'Thumbs up given':'Thumbs up')+'</button>'+
+    '<p class="hint">'+(on?esc(j.thumb.by||'You')+' gave '+nm+' a thumbs up. Tap again to take it back.':'A good customer to move? Give '+nm+' a thumbs up.')+
+    ' Other MoveCrew movers see only how many thumbs up a customer has. There’s no thumbs down, and the customer never sees it.</p></div>';
+}
+function thumbTog(id,who){
+  var j=byId(id);if(!j||!opt('thumbs')||['done','paid'].indexOf(j.status)<0)return;
+  who=String(who||myName()||'the office');
+  if(thumbOn(j)){j.thumb=null;logEv(j,'Thumbs up for the customer taken back by '+who);toast('Thumbs up taken back.')}
+  else{var k=thumbKeys(j);j.thumb={by:who,at:Date.now(),pk:k.pk,ek:k.ek};logEv(j,'Thumbs up for the customer, from '+who);toast('Thumbs up for '+String(j.d.name||'the customer').split(' ')[0]+'.')}
+  save();render();
+}
 function salesSheetTop(j){
   if(!isOpenQuote(j))return '';
   var ln=salesLine(j),own=salesOwner(j);
@@ -8091,7 +8218,7 @@ function smsBoxHtml(co,links){
 // the two pages, for a company: k 'privacy' or 'terms'; line: the company line, written for people, or ''
 function webDocHtml(k,co,line){
   co=String(co||'Your moving company');var call=line?'call or text us at '+esc(line):'call us';
-  var h=function(t){return '<h2>'+t+'</h2>'},pp=function(t){return '<p>'+t+'</p>'},upd='<p class="wqfine">Updated November 30, 2026.</p>';
+  var h=function(t){return '<h2>'+t+'</h2>'},pp=function(t){return '<p>'+t+'</p>'},upd='<p class="wqfine">Updated '+(k==='terms'?'November 30':'December 16')+', 2026.</p>';
   if(k==='terms')return '<div class="wq wqdoc"><h1>'+esc(co)+': texting terms</h1>'+
     pp('These are the terms for texts from '+esc(co)+'. You get them only if you said yes: on our Get a quote form, or when you booked with us by phone.')+
     h('What we text')+pp('Your quote, scheduling and your move day (for example, when your crew is on the way), your bill and receipts, and answers when you text us.')+
@@ -8106,6 +8233,8 @@ function webDocHtml(k,co,line){
     h('What we use it for')+pp('To quote, plan and do your move, to bill you, and to keep you posted by phone, text or email.')+
     h('Texts')+pp('If you said yes to texts, we text you about your quote, your move day and your bill from our company number (see our <a href="?terms='+esc(window.webDocOrg||'')+'">texting terms</a>). Reply STOP to stop. No mobile information is shared with third parties or affiliates for marketing or promotional purposes. Your yes to texts and the number you gave are not shared with anyone.')+
     h('Who else sees it')+pp('Only the services that run our business: our moving software (MoveCrew, hosted on Supabase), our texts and calls (Twilio), our emails, and card payments (Stripe or Square), and only to do that. We don’t sell your information.')+
+    h('A thumbs up from our crew')+pp('After your move, our crew may give you a thumbs up. Other moving companies that use MoveCrew can see how many thumbs up a customer has had, but not who gave them or anything else about your move. There’s no thumbs down.')+
+    h('Movers near a new home')+pp('If you move far from us, the MoveCrew app may show you a few moving companies near your new home that asked to be listed. They hear from you only if you ask one of them for a quote.')+
     h('How long we keep it')+pp('As long as we need it for your move, our records and the law.')+
     h('Your choices')+pp('To see, fix or delete what we have about you, '+call+'.')+upd+'</div>';
 }
@@ -8612,7 +8741,7 @@ function crewKit(me){
     var upd=['done','paid'].indexOf(j.status)>=0||!opt('updates')?'':'<div style="margin-top:12px"><small>Send an update to the office and crew</small><div class="scrollx" style="margin-top:6px">'+UPDATES.map(function(u,i){return '<button class="chip" data-act="cr:update" data-id="'+j.id+'" data-u="'+i+'" data-who="'+esc(me)+'">'+u+'</button>'}).join('')+'</div></div>';
     var runSec='<div class="cc-run"><div class="cc-actions">'+main+call+'</div>'+waitLine+
       (j.status==='active'||(crewOnly(j)&&j.finishedAt)||(j.phases&&j.phases.loadStart)?'<div class="phz">'+phaseRows(j)+(asLead&&j.status==='active'&&!crewOnly(j)&&!jobPaused(j)&&phaseNext(j)>0?'<button class="btn sm ghost" data-act="cr:phaseundo" data-id="'+j.id+'" data-who="'+esc(me)+'">Undo “'+PHASES[phaseNext(j)-1][1]+'”</button>':'')+'</div>':'')+
-      mdrive+odoBox+ldWtHtml(j,me,asLead)+tallySec+upd+(asLead?quoteSec(j):'')+(billIn?'<div class="cc-sec"><h4>Bill</h4>'+billPanel(j)+'</div>':'')+
+      mdrive+odoBox+ldWtHtml(j,me,asLead)+tallySec+upd+(asLead?quoteSec(j):'')+(billIn?'<div class="cc-sec"><h4>Bill</h4>'+billPanel(j)+'</div>':'')+(asLead?thumbBoxHtml(j,me):'')+
       (!asLead&&['done','paid'].indexOf(j.status)>=0?tipMineHtml(j,me):'')+'</div>';
     var testTag=j.test?' <span class="pill" style="border:1px dashed var(--muted);background:transparent">Test</span>':'';
     var body='<div class="cc-sub">Crew: '+(crewLine||'none yet')+'</div>'+crewLeadLine(j)+crewHint+(asLead?mvLine(j,me)+crewLines(j,me,false):'')+truckLines+
@@ -10662,7 +10791,7 @@ function jobDoc(j){
   var dd=Object.assign({},j.d);
   dd.items=Object.keys(j.d.items||{}).map(function(k){return {id:k,q:j.d.items[k]}});
   var o={id:j.id,status:j.status,createdAt:j.createdAt,d:dd,quote:j.quote,items:j.items||[],assign:j.assign||{truckId:'',crew:[]},tally:j.tally||{}};
-  ['startedAt','finishedAt','actualHours','phases','minPaid','test','milesDriven','clockFix','clockAt','clockSig','back','odo','rq','quoteHist','crewRates','createdBy','createdCC','bookedCC','crewAsk','eta','cust','sales','quotedBy','quotedTeam','survey','tipSplit','inv','pauses','wt','motel','closed','billOpen','review'].forEach(function(k){if(j[k]!=null)o[k]=j[k]});
+  ['startedAt','finishedAt','actualHours','phases','minPaid','test','milesDriven','clockFix','clockAt','clockSig','back','odo','rq','quoteHist','crewRates','createdBy','createdCC','bookedCC','crewAsk','eta','cust','sales','quotedBy','quotedTeam','survey','tipSplit','inv','pauses','wt','motel','closed','billOpen','review','thumb'].forEach(function(k){if(j[k]!=null)o[k]=j[k]});
   o.payments=toMap(j.payments,function(x){return x.id});
   o.signed=toMap(j.signed,function(x){return x.id});
   o.extras=toMap(j.extras,function(x){return x.id});
@@ -10694,7 +10823,7 @@ function docToJob(v){
   if(v.walkVids&&typeof v.walkVids==='object')j.walkVids=mapArr(v.walkVids,'at');
   if(v.claims&&typeof v.claims==='object')j.claims=mapArr(v.claims,'at');
   if(v.stoInv&&typeof v.stoInv==='object')j.stoInv=mapArr(v.stoInv,'ts').map(function(x){if(x&&x.ph&&sync.photoCache[x.ph])x.data=sync.photoCache[x.ph];return x});
-  ['startedAt','finishedAt','actualHours','phases','minPaid','test','milesDriven','clockFix','clockAt','clockSig','back','odo','rq','quoteHist','crewRates','createdBy','createdCC','bookedCC','crewAsk','eta','cust','sales','quotedBy','quotedTeam','survey','tipSplit','inv','pauses','wt','motel','closed','billOpen','review'].forEach(function(k){if(v[k]!=null)j[k]=v[k]});
+  ['startedAt','finishedAt','actualHours','phases','minPaid','test','milesDriven','clockFix','clockAt','clockSig','back','odo','rq','quoteHist','crewRates','createdBy','createdCC','bookedCC','crewAsk','eta','cust','sales','quotedBy','quotedTeam','survey','tipSplit','inv','pauses','wt','motel','closed','billOpen','review','thumb'].forEach(function(k){if(v[k]!=null)j[k]=v[k]});
   return j;
 }
 /* A change to a document as a merge patch, the way the database's doc_patch applies it (RFC 7386): only what changed,
@@ -13788,6 +13917,7 @@ document.addEventListener('click',function(e){
       var qel=$(qf==='truck'?'[data-d="truckId"]':'[data-d="crew"]');if(qel){try{qel.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}try{qel.focus({preventScroll:true})}catch(e){qel.focus()}}
       break}
     case 'q:pack':{var qpd=state.draft;qpd.packWant=t.dataset.v==='1';if(qpd.packWant&&!qpd.packDate)qpd.packDate=qPackDef(qpd);save();var qpk=$('#qPack');if(qpk)qpk.outerHTML=qPackHtml(qpd,S);break}
+    case 'thumb:tog':thumbTog(t.dataset.id,t.dataset.who);break;
     case 'help:tog':{var hk=t.dataset.k;ui.help=ui.help||{};ui.help[hk]=!ui.help[hk];t.setAttribute('aria-expanded',String(ui.help[hk]));$$('[data-help="'+hk+'"]').forEach(function(p){p.hidden=!ui.help[hk]});break}
     case 'dp:time':{var dpT=state.draft;dpT.time=t.dataset.t||'';var dpXt=dayPlanOf(dpT,calc(dpT,S),S),dpFt=dpXt?fitAt(dpXt.P,dpXt.need,hmMin(dpT.time)):null;dpT.slots=dpFt&&dpFt.ok?dpFt.trucks:[];ui.armed='';save();updateQuote();break}
     case 'dp:day':{var dpD=state.draft;dpD.moveDate=t.dataset.d||dpD.moveDate;dpD.time=t.dataset.t||'';var dpXd=dayPlanOf(dpD,calc(dpD,S),S),dpFd=dpXd?fitAt(dpXd.P,dpXd.need,hmMin(dpD.time)):null;dpD.slots=dpFd&&dpFd.ok?dpFd.trucks:[];ui.armed='';save();updateQuote();toast('Moved to '+fmtDate(dpD.moveDate)+' at '+fmtTime(dpD.time)+(dpD.slots.length?' in '+slotWords(S,dpD.slots):'')+'.');break}
@@ -14564,7 +14694,8 @@ else if(location.hash==='#sos')ui.sosWant=true;   // the link in an emergency te
 (function migrate11(){if(window.claude&&typeof window.claude.use==='function')return;var n=0;state.jobs.forEach(function(j){if((crewAdjs(j).length||/^c[34]:/.test(String(j.clockSig||'')))&&clockStale(j)){rebill(j,'worked out again');n++}});if(n)save()})();
 (function migrate9(){var h=state.ui.sosHide||{},n=Date.now();Object.keys(h).forEach(function(k){if(!(n-h[k]<864e5))delete h[k]});state.ui.sosHide=h})();
 applyTheme();chatInit();syncBoot();render();resumeGeo();commsBaseline();
-if(window.__TALLY_TEST)window.__tally={state:function(){return state},sync:sync,chat:chat,save:save,syncOut:syncOut,jobDoc:jobDoc,comms:comms,ui:ui,people:people,loadPeople:loadPeople,pay:pay,qrSvg:qrSvg,sos:sos,sosSync:sosSync,sosAll:sosAll,sosRefresh:sosRefresh,calc:calc,moveKind:moveKind,kindLine:kindLine,clockBill:clockBill,clockSig:clockSig,bidActual:bidActual,conflictsFor:conflictsFor,paidToday:paidToday,crewMs:crewMs,shiftMs:shiftMs,render:render,themes:THEMES,varsFor:varsFor,contrastOf:contrastOf,needsSched:needsSched,jobTrucks:jobTrucks,trucksNoDriver:trucksNoDriver,canDrive:canDrive,defaultSettings:defaultSettings,rqBuild:rqBuild,rqKey:rqKey,rqItemsArr:rqItemsArr,docToJob:docToJob,canon:canon,mvAdd:mvAdd,billHours:billHours,clockRows:clockRows,clockStale:clockStale,schedRecs:schedRecs,schedOf:schedOf,dayLoad:dayLoad,dirApply:dirApply,openJob:openJob,billCrewAt:billCrewAt,mvRate:mvRate,applyClock:applyClock,mvSummary:mvSummary,billOld:billOld,mvUndo:mvUndo,backTry:backTry,crewForm:crewForm,crewReq:crewReq,crewShort:crewShort,crewShortN:crewShortN,crewPut:crewPut,formsPending:formsPending,planDay:planDay,fitAt:fitAt,fitTimes:fitTimes,needOf:needOf,nextRoom:nextRoom,deskLoad:deskLoad,deskRecs:deskRecs,deskCos:deskCos,dayPlanOf:dayPlanOf,moversOn:moversOn,rateCardOf:rateCardOf,hmMin:hmMin,minHm:minHm,dayLoadIn:dayLoadIn,loadWords:loadWords,availWords:availWords,carryDraft:carryDraft,fitIn:fitIn,slotWords:slotWords,slotNo:slotNo,fitWhy:fitWhy,custMoveOf:custMoveOf,emailKey:emailKey,walkLink:walkLink,walkVidsHtml:walkVidsHtml,walkCalls:walkCalls,walkDueC:walkDueC,walkAdopt:walkAdopt,walkSweepSoon:walkSweepSoon,walkW:walkW,wk:function(){return wk},custSurveyHtml:custSurveyHtml,walkMinsW:walkMinsW,custMoves:custMoves,custPeople:custPeople,custStage:custStage,custDueNow:custDueNow,csTipAmt:csTipAmt,tipsOf:tipsOf,custBookWhy:custBookWhy,custCur:custCur,custCrewForm:custCrewForm,crewWhen:crewWhen,reqOpen:reqOpen,reqRange:reqRange,tipAskJ:tipAskJ,flowTipAsk:flowTipAsk,flowTipAmt:flowTipAmt,csAgainWhy:csAgainWhy,custCatalog:custCatalog,totalOf:totalOf,jobDiff:jobDiff,ccQuotes:ccQuotes,salesStage:salesStage,salesLine:salesLine,salesReport:salesReport,salesMissed:salesMissed,jobName:jobName,webQuoteRead:webQuoteRead,leadNotice:leadNotice,ringPoll:ringPoll,ringShow:ringShow,salesRunsOut:salesRunsOut,commOf:commOf,surveyOf:surveyOf,surveyText:surveyText,quoteUntil:quoteUntil,salesBodyC:salesBodyC,custCardHtml:custCardHtml,custNextHtml:custNextHtml,payrollData:payrollData,paySheets:paySheets,xlsxBook:xlsxBook,csvOf:csvOf,tsvOf:tsvOf,periodOf:periodOf,lastPeriod:lastPeriod,periodStep:periodStep,payCfg:payCfg,splitCents:splitCents,tipShares:tipShares,jobOwnMs:jobOwnMs,hrHas:hrHas,canHR:canHR,hrOnly:hrOnly,payUi:payUi,crc32:crc32,sidesOf:sidesOf,rateCardHtml:rateCardHtml,balOf:balOf,money:money,takePhotos:takePhotos,phonePhotos:phonePhotos,shrink:shrink,phone:phone,claimsOf:claimsOf,claimAdd:claimAdd,claimSet:claimSet,releasedOf:releasedOf,custClaimOk:custClaimOk,claimsCard:claimsCard,custClaimsHtml:custClaimsHtml,csClaimGo:csClaimGo,docToJob2:docToJob,truckDueAlerts:truckDueAlerts,jobDays:jobDays,onDate:onDate,daySpans:daySpans,dayHoursOf:dayHoursOf,splitHours:splitHours,minusPauses:minusPauses,endDay:endDay,resumeDay:resumeDay,jobPaused:jobPaused,dayNow:dayNow,canEndDay:canEndDay,setDays:setDays,laterDayMiss:laterDayMiss,blockOfDay:blockOfDay,jobTypeOf:jobTypeOf,laborKindOf:laborKindOf,crewOnly:crewOnly,priced:priced,addrRoles:addrRoles,routeWords:routeWords,invoiceJob:invoiceJob,invDue:invDue,invState:invState,invSweep:invSweep,invLine:invLine,termsOf:termsOf,packDayFrom:packDayFrom,setStatus:setStatus,phaseNext:phaseNext,custKindHtml:custKindHtml,opt:opt,blankDraft:blankDraft,finishNow:finishNow,ldSync:ldSync,ldRateFor:ldRateFor,addrState:addrState,ldInter:ldInter,roadDays:roadDays,ldNow:ldNow,ldWeigh:ldWeigh,ldWeightBill:ldWeightBill,ldBilledLater:ldBilledLater,ldCustInfo:ldCustInfo,custLdHtml:custLdHtml,ldDayAlerts:ldDayAlerts,flowAmtNow:flowAmtNow,stoIs:stoIs,stoOf:stoOf,stoCfg:stoCfg,stoSweep:stoSweep,stoFrom:stoFrom,stoClose:stoClose,stoReopen:stoReopen,stoBills:stoBills,stoDueSince:stoDueSince,stoLate:stoLate,stoMonthly:stoMonthly,stoCustInfo:stoCustInfo,stoBillDates:stoBillDates,stoNext:stoNext,stoOutJob:stoOutJob,stoNewAcct:stoNewAcct,stoAlerts:stoAlerts,stoUsedBy:stoUsedBy,stoReportCard:stoReportCard,stoSetVaults:stoSetVaults,stoPriceOf:stoPriceOf,stoLock:stoLock,stoUnitLine:stoUnitLine,stoCap:stoCap,stoSuggest:stoSuggest,canRefund:canRefund,refundLeft:refundLeft,siOn:siOn,siAll:siAll,siUnits:siUnits,siTake:siTake,siNextN:siNextN,siCan:siCan,siMove:siMove,guideSteps:guideSteps,guideCount:guideCount,isDish:isDish,dishMinOf:dishMinOf,catalogUp:catalogUp,crewFor:crewFor,packersFor:packersFor,pdNights:pdNights,billLock:billLock,webDocHtml:webDocHtml,smsTalk:smsTalk,a2pHtml:a2pHtml,valOf:valOf,valShort:valShort,valCust:valCust,billOpen:billOpen,billSig:billSig,billLockWords:billLockWords,coQueue:coQueue,coReady:coReady,coDo:coDo,coReopen:coReopen,reviewText:reviewText,allowedTabs:allowedTabs,pdOf:pdOf,pdWords:pdWords,pdNightDates:pdNightDates,pdMotelSet:pdMotelSet,pdBill:pdBill,mapHref:mapHref,stoAsk:stoAsk,stoCrewOn:stoCrewOn,stoCrewUnits:stoCrewUnits,tapOn:tapOn,tapCan:tapCan,tapWhy:tapWhy,stripeWays:stripeWays,flowMethodStripe:flowMethodStripe,stoAutoTick:stoAutoTick,stoCardName:stoCardName,custStoCard:custStoCard,stoTick:stoTick,stripeCards:stripeCards,stoPlanFor:stoPlanFor,stoPlanOf:stoPlanOf,stoHeldBy:stoHeldBy,stoOpenFor:stoOpenFor,stoToIs:stoToIs,stoPlanCust:stoPlanCust,sheetKindLine:sheetKindLine,stoCrewLine:stoCrewLine,stoNewJob:stoNewJob,stoFree:stoFree,custDetailsHtml:custDetailsHtml,newJob:newJob,ldSheetSet:ldSheetSet,paidOf:paidOf,addPayment:addPayment,cashPrice:cashPrice,cashDiscFor:cashDiscFor,cashDiscOf:cashDiscOf,payTermsOf:payTermsOf,payTermsWords:payTermsWords,cardFeeOn:cardFeeOn,cardFeePctOf:cardFeePctOf,cashDiscPctOf:cashDiscPctOf,flowAmtM:flowAmtM,pdCrewOf:pdCrewOf,costTotal:costTotal,hrsUi:hrsUi,hrsWeek:hrsWeek,hrsDayMs:hrsDayMs,hrsOpen:hrsOpen,hrsStale:hrsStale,hrsPunches:hrsPunches,wkStartOf:wkStartOf,hrsGoPunch:hrsGoPunch,payNames:payNames};
+if(window.__TALLY_TEST)window.__tally={state:function(){return state},sync:sync,chat:chat,save:save,syncOut:syncOut,jobDoc:jobDoc,comms:comms,ui:ui,people:people,loadPeople:loadPeople,pay:pay,qrSvg:qrSvg,sos:sos,sosSync:sosSync,sosAll:sosAll,sosRefresh:sosRefresh,calc:calc,moveKind:moveKind,kindLine:kindLine,clockBill:clockBill,clockSig:clockSig,bidActual:bidActual,conflictsFor:conflictsFor,paidToday:paidToday,crewMs:crewMs,shiftMs:shiftMs,render:render,themes:THEMES,varsFor:varsFor,contrastOf:contrastOf,needsSched:needsSched,jobTrucks:jobTrucks,trucksNoDriver:trucksNoDriver,canDrive:canDrive,defaultSettings:defaultSettings,rqBuild:rqBuild,rqKey:rqKey,rqItemsArr:rqItemsArr,docToJob:docToJob,canon:canon,mvAdd:mvAdd,billHours:billHours,clockRows:clockRows,clockStale:clockStale,schedRecs:schedRecs,schedOf:schedOf,dayLoad:dayLoad,dirApply:dirApply,openJob:openJob,billCrewAt:billCrewAt,mvRate:mvRate,applyClock:applyClock,mvSummary:mvSummary,billOld:billOld,mvUndo:mvUndo,backTry:backTry,crewForm:crewForm,crewReq:crewReq,crewShort:crewShort,crewShortN:crewShortN,crewPut:crewPut,formsPending:formsPending,planDay:planDay,fitAt:fitAt,fitTimes:fitTimes,needOf:needOf,nextRoom:nextRoom,deskLoad:deskLoad,deskRecs:deskRecs,deskCos:deskCos,dayPlanOf:dayPlanOf,moversOn:moversOn,rateCardOf:rateCardOf,hmMin:hmMin,minHm:minHm,dayLoadIn:dayLoadIn,loadWords:loadWords,availWords:availWords,carryDraft:carryDraft,fitIn:fitIn,slotWords:slotWords,slotNo:slotNo,fitWhy:fitWhy,custMoveOf:custMoveOf,emailKey:emailKey,walkLink:walkLink,walkVidsHtml:walkVidsHtml,walkCalls:walkCalls,walkDueC:walkDueC,walkAdopt:walkAdopt,walkSweepSoon:walkSweepSoon,walkW:walkW,wk:function(){return wk},custSurveyHtml:custSurveyHtml,walkMinsW:walkMinsW,custMoves:custMoves,custPeople:custPeople,custStage:custStage,custDueNow:custDueNow,csTipAmt:csTipAmt,tipsOf:tipsOf,custBookWhy:custBookWhy,custCur:custCur,custCrewForm:custCrewForm,crewWhen:crewWhen,reqOpen:reqOpen,reqRange:reqRange,tipAskJ:tipAskJ,flowTipAsk:flowTipAsk,flowTipAmt:flowTipAmt,csAgainWhy:csAgainWhy,custCatalog:custCatalog,totalOf:totalOf,jobDiff:jobDiff,ccQuotes:ccQuotes,salesStage:salesStage,salesLine:salesLine,salesReport:salesReport,salesMissed:salesMissed,jobName:jobName,webQuoteRead:webQuoteRead,leadNotice:leadNotice,ringPoll:ringPoll,ringShow:ringShow,salesRunsOut:salesRunsOut,commOf:commOf,surveyOf:surveyOf,surveyText:surveyText,quoteUntil:quoteUntil,salesBodyC:salesBodyC,custCardHtml:custCardHtml,custNextHtml:custNextHtml,payrollData:payrollData,paySheets:paySheets,xlsxBook:xlsxBook,csvOf:csvOf,tsvOf:tsvOf,periodOf:periodOf,lastPeriod:lastPeriod,periodStep:periodStep,payCfg:payCfg,splitCents:splitCents,tipShares:tipShares,jobOwnMs:jobOwnMs,hrHas:hrHas,canHR:canHR,hrOnly:hrOnly,payUi:payUi,crc32:crc32,sidesOf:sidesOf,rateCardHtml:rateCardHtml,balOf:balOf,money:money,takePhotos:takePhotos,phonePhotos:phonePhotos,shrink:shrink,phone:phone,claimsOf:claimsOf,claimAdd:claimAdd,claimSet:claimSet,releasedOf:releasedOf,custClaimOk:custClaimOk,claimsCard:claimsCard,custClaimsHtml:custClaimsHtml,csClaimGo:csClaimGo,docToJob2:docToJob,truckDueAlerts:truckDueAlerts,jobDays:jobDays,onDate:onDate,daySpans:daySpans,dayHoursOf:dayHoursOf,splitHours:splitHours,minusPauses:minusPauses,endDay:endDay,resumeDay:resumeDay,jobPaused:jobPaused,dayNow:dayNow,canEndDay:canEndDay,setDays:setDays,laterDayMiss:laterDayMiss,blockOfDay:blockOfDay,jobTypeOf:jobTypeOf,laborKindOf:laborKindOf,crewOnly:crewOnly,priced:priced,addrRoles:addrRoles,routeWords:routeWords,invoiceJob:invoiceJob,invDue:invDue,invState:invState,invSweep:invSweep,invLine:invLine,termsOf:termsOf,packDayFrom:packDayFrom,setStatus:setStatus,phaseNext:phaseNext,custKindHtml:custKindHtml,opt:opt,blankDraft:blankDraft,finishNow:finishNow,ldSync:ldSync,ldRateFor:ldRateFor,addrState:addrState,ldInter:ldInter,roadDays:roadDays,ldNow:ldNow,ldWeigh:ldWeigh,ldWeightBill:ldWeightBill,ldBilledLater:ldBilledLater,ldCustInfo:ldCustInfo,custLdHtml:custLdHtml,ldDayAlerts:ldDayAlerts,flowAmtNow:flowAmtNow,stoIs:stoIs,stoOf:stoOf,stoCfg:stoCfg,stoSweep:stoSweep,stoFrom:stoFrom,stoClose:stoClose,stoReopen:stoReopen,stoBills:stoBills,stoDueSince:stoDueSince,stoLate:stoLate,stoMonthly:stoMonthly,stoCustInfo:stoCustInfo,stoBillDates:stoBillDates,stoNext:stoNext,stoOutJob:stoOutJob,stoNewAcct:stoNewAcct,stoAlerts:stoAlerts,stoUsedBy:stoUsedBy,stoReportCard:stoReportCard,stoSetVaults:stoSetVaults,stoPriceOf:stoPriceOf,stoLock:stoLock,stoUnitLine:stoUnitLine,stoCap:stoCap,stoSuggest:stoSuggest,canRefund:canRefund,refundLeft:refundLeft,siOn:siOn,siAll:siAll,siUnits:siUnits,siTake:siTake,siNextN:siNextN,siCan:siCan,siMove:siMove,guideSteps:guideSteps,guideCount:guideCount,isDish:isDish,dishMinOf:dishMinOf,catalogUp:catalogUp,crewFor:crewFor,packersFor:packersFor,pdNights:pdNights,billLock:billLock,webDocHtml:webDocHtml,smsTalk:smsTalk,a2pHtml:a2pHtml,valOf:valOf,valShort:valShort,valCust:valCust,billOpen:billOpen,billSig:billSig,billLockWords:billLockWords,coQueue:coQueue,coReady:coReady,coDo:coDo,coReopen:coReopen,reviewText:reviewText,allowedTabs:allowedTabs,pdOf:pdOf,pdWords:pdWords,pdNightDates:pdNightDates,pdMotelSet:pdMotelSet,pdBill:pdBill,mapHref:mapHref,stoAsk:stoAsk,stoCrewOn:stoCrewOn,stoCrewUnits:stoCrewUnits,tapOn:tapOn,tapCan:tapCan,tapWhy:tapWhy,stripeWays:stripeWays,flowMethodStripe:flowMethodStripe,stoAutoTick:stoAutoTick,stoCardName:stoCardName,custStoCard:custStoCard,stoTick:stoTick,stripeCards:stripeCards,stoPlanFor:stoPlanFor,stoPlanOf:stoPlanOf,stoHeldBy:stoHeldBy,stoOpenFor:stoOpenFor,stoToIs:stoToIs,stoPlanCust:stoPlanCust,sheetKindLine:sheetKindLine,stoCrewLine:stoCrewLine,stoNewJob:stoNewJob,stoFree:stoFree,custDetailsHtml:custDetailsHtml,newJob:newJob,ldSheetSet:ldSheetSet,paidOf:paidOf,addPayment:addPayment,cashPrice:cashPrice,cashDiscFor:cashDiscFor,cashDiscOf:cashDiscOf,payTermsOf:payTermsOf,payTermsWords:payTermsWords,cardFeeOn:cardFeeOn,cardFeePctOf:cardFeePctOf,cashDiscPctOf:cashDiscPctOf,flowAmtM:flowAmtM,pdCrewOf:pdCrewOf,costTotal:costTotal,hrsUi:hrsUi,hrsWeek:hrsWeek,hrsDayMs:hrsDayMs,hrsOpen:hrsOpen,hrsStale:hrsStale,hrsPunches:hrsPunches,wkStartOf:wkStartOf,hrsGoPunch:hrsGoPunch,payNames:payNames,
+  thumbCount:thumbCount,thumbBoxHtml:thumbBoxHtml,thumbLine:thumbLine,thumbKeys:thumbKeys,custNear:custNear,newHomeMiles:newHomeMiles};   // batch 25
 })();
 </script>
 </body>

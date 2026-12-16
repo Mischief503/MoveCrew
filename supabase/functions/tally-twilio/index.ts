@@ -22,7 +22,7 @@
 //
 // Routes:
 //   POST /app            the MoveCrew app: {action:'job'|'forms'|'short'|'call'|'line'|'pay_…', org, jobId}
-//                        and a customer's own: {action:'cust_list'|'cust_book'|'cust_sign'|'cust_pay'|'cust_check'|'cust_reviewed'|'cust_profile'|'cust_request'}
+//                        and a customer's own: {action:'cust_list'|'cust_book'|'cust_sign'|'cust_pay'|'cust_check'|'cust_reviewed'|'cust_profile'|'cust_request'|'cust_claim'|'cust_near'}
 //                        and Sales: {action:'quote_text'|'sales_text', org, jobId, url | body} (any cust_… goes to the customer side)
 //                        and {action:'sos', org, msgId, kind:'start'|'end'} for emergency alerts
 //                        and walk-through video calls: {action:'walk_open'|'walk_poll'|'walk_offer'|'walk_end'|'walk_part'|
@@ -3577,7 +3577,7 @@ function optOn(S: J, k: string): boolean {
   const o = (S && S.opt) || {};
   if (o[k] === true || o[k] === false) return o[k];
   if (k === "tax") return numP(S.taxPct) > 0;
-  return ["photosReq", "rqOffice", "salesFollow", "dispatchRefund", "valuation", "perDiem", "closeOut", "cardFee", "cashDisc"].indexOf(k) < 0;
+  return ["photosReq", "rqOffice", "salesFollow", "dispatchRefund", "valuation", "perDiem", "closeOut", "cardFee", "cashDisc", "suggestMe"].indexOf(k) < 0;
 }
 // the settings a price is worked out from: what the company saved, over the app's defaults
 export function priceSettings(saved: J): J {
@@ -3904,6 +3904,13 @@ async function handleApp(req: Request): Promise<Response> {
       delete out.status;
       return json(out, typeof st === "number" ? st : 200);
     }
+    // thumbs up from MoveCrew crews for leads, quotes and jobs (batch 25): several jobs at once, so no one job
+    if (b.action === "thumbs") {
+      const S = await getDoc(org, "org/settings");
+      if (!(await salesMay(org, me, S || {}))) return json({ ok: false, message: "Only the office sees thumbs up." }, 403);
+      if (!optOn(S || {}, "thumbs")) return json({ ok: true, thumbs: {} });
+      return json(await thumbsFor(org, b.jobIds));
+    }
     const pay: Record<string, (o: string, m: J, j: string, x: J) => Promise<J>> = {
       pay_link: payLink, pay_intent: payIntent, pay_saved: paySaved, pay_check: payCheck, pay_refund: payRefund, pay_auto: payAuto,
       pay_forget: (o: string, m: J, _j: string, x: J) => payForget(o, m, x),
@@ -4221,7 +4228,15 @@ const dayGap = (a: string, b: string) => Math.round((Date.parse(b + "T00:00:00Z"
 export async function custRequest(user: J, org: string, jobId: string, b: J): Promise<J> {
   const c = await custJob(user, org, jobId);
   if (c.err) return { ok: false, message: c.err, status: c.status };
-  const S0 = c.S, S = priceSettings(S0), co = company(S0);
+  // or a mover the app suggested near their new home (batch 25): only one that asked to be suggested
+  const dest = b.to_org && String(b.to_org) !== org && /^[0-9a-f-]{36}$/i.test(String(b.to_org)) ? String(b.to_org) : org;
+  let S0 = c.S;
+  if (dest !== org) {
+    const S2 = await getDoc(dest, "org/settings");
+    if (!S2 || !optOn(S2, "suggestMe")) return { ok: false, message: "That mover isn't taking requests in the app right now." };
+    S0 = S2;
+  }
+  const S = priceSettings(S0), co = company(S0), near = dest !== org;
   const line1 = (v: unknown, n: number) => String(v || "").trim().replace(/\s+/g, " ").slice(0, n);
   const from = line1(b.from, 200), to = line1(b.to, 200), name = line1(b.name, 120), phone = line1(b.phone, 40), note = String(b.note || "").trim().slice(0, 600);
   const d1 = String(b.d1 || ""), d2 = String(b.d2 || "") || d1, t = today();
@@ -4244,10 +4259,10 @@ export async function custRequest(user: J, org: string, jobId: string, b: J): Pr
   if (last10(phone).length < 10) return { ok: false, message: "Put in a phone number they can reach you at." };
   // a few a day, so a stuck button doesn't flood the office
   const since = String(Date.now() - 864e5);
-  const lately = (await rest("GET", "docs?select=doc_id&org_id=eq." + q(org) + "&collection=eq.jobs&data->req->>key=eq." + q(user.key) + "&data->req->>at=gte." + q(since) + "&limit=" + (CUST_REQ_PER_DAY + 1))) || [];
+  const lately = (await rest("GET", "docs?select=doc_id&org_id=eq." + q(dest) + "&collection=eq.jobs&data->req->>key=eq." + q(user.key) + "&data->req->>at=gte." + q(since) + "&limit=" + (CUST_REQ_PER_DAY + 1))) || [];
   if (lately.length >= CUST_REQ_PER_DAY) return { ok: false, message: co + " has your requests from today. They'll call or text you." };
   const ts = Date.now(), id = "r" + randToken() + randToken().slice(0, 4), d0 = c.job.d || {};
-  const d: J = { name, phone, email: String(d0.email || user.email || ""), source: "Customer app", moveDate: "", time: "", from, to, miles: "", milesOut: "", milesBack: "",
+  const d: J = { name, phone, email: String(d0.email || user.email || ""), source: near ? "MoveCrew customer app" : "Customer app", moveDate: "", time: "", from, to, miles: "", milesOut: "", milesBack: "",
     flights: "", pack: false, crew: "", truckId: "", hoursOverride: "", discount: "", notes: note ? "From the customer: " + note : "", custom: {}, items, moveKind: "" };
   const quote = priceCalc(d, S);
   const job: J = {
@@ -4257,20 +4272,120 @@ export async function custRequest(user: J, org: string, jobId: string, b: J): Pr
     req: { at: ts, by: "customer", key: user.key, from: d1, to: d2, note }, log: {},
   };
   const range = fmtDay(d1) + (d2 !== d1 ? " to " + fmtDay(d2) : "");
-  addLog(job, ts, "Move request from the customer app: can move " + range);
+  addLog(job, ts, (near ? "Move request from MoveCrew’s customer app (they moved near you)" : "Move request from the customer app") + ": can move " + range);
   if (c.job.test) job.test = true;
-  await rest("POST", "docs", { org_id: org, path: "jobs/" + id, collection: "jobs", doc_id: id, data: job, updated_at: nowIso() });
+  await rest("POST", "docs", { org_id: dest, path: "jobs/" + id, collection: "jobs", doc_id: id, data: job, updated_at: nowIso() });
   // the office hears it, when the company line is set up
   try {
-    const line = await lineFor(org);
+    const line = await lineFor(dest);
     if (line && !job.test && alertOn(S0, "custReq")) {
       for (const n of ringNames(S0)) {
-        await sendText({ org, line, jobId: id, purpose: "custreq", staff: n, to: contacts(S0)[n],
-          body: co + ": " + gsm(name) + " asked for another move in the customer app, any day " + range + ". Call them at " + phone + " to set it up in MoveCrew." });
+        await sendText({ org: dest, line, jobId: id, purpose: "custreq", staff: n, to: contacts(S0)[n],
+          body: co + ": " + gsm(name) + (near ? " found you in MoveCrew's customer app (they just moved near you) and asked for a move" : " asked for another move in the customer app") +
+            ", any day " + range + ". Call them at " + phone + " to set it up in MoveCrew." });
       }
     }
   } catch (e) { console.error("custreq text", e); }
   return { ok: true, jobId: id };
+}
+/* ---------- movers near the new home (batch 25, Dec 16) ----------
+   Richie: "That app suggest a new company in the area of the new house". For a customer's finished move, when the new
+   home is farther from the company's shop than Options › Show customers movers near their new home says (suggestMi, 25
+   to start; the quote's drive back to the shop, else a straight line, else the move's miles), up to three MoveCrew
+   companies within 60 mi of the new home, from the ones that asked to be suggested (Options › Suggest us to customers
+   moving near us, off to start), nearest first. The app sends where the new home is (its geocode); test companies are
+   suggested only to a test company's customers. */
+const NEAR_MI = 60;
+export function geoMi(a: J, b: J): number {
+  const r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r;
+  const x = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2;
+  return 3958.8 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+export function geoOf(g: J): J | null {
+  if (!g || typeof g !== "object") return null;
+  const lat = Number(g.lat), lon = Number(g.lon);
+  return isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat !== 0 || lon !== 0) ? { lat, lon } : null;
+}
+export async function custNear(user: J, org: string, jobId: string, b: J): Promise<J> {
+  const c = await custJob(user, org, jobId);
+  if (c.err) return { ok: false, message: c.err, status: c.status };
+  const S = c.S || {}, job = c.job, d = job.d || {};
+  if (!optOn(S, "suggestOthers") || ["done", "paid"].indexOf(job.status) < 0) return { ok: true, far: false, near: [] };
+  const home = geoOf({ lat: b.lat, lon: b.lon }), shop = geoOf(S.shopGeo);
+  const back = numP(d.milesBack), lim = numP(S.suggestMi) > 0 ? numP(S.suggestMi) : 25;
+  const away = back > 0 ? back : shop && home ? geoMi(shop, home) : numP(d.miles);
+  if (!(away > lim)) return { ok: true, far: false, near: [] };
+  if (!home) return { ok: true, far: true, near: [] };
+  const rows = (await rest("GET", "docs?select=org_id,data&path=eq." + q("org/settings") + "&data->opt->>suggestMe=eq.true&limit=500")) || [];
+  const cands: J[] = [];
+  for (const r of rows) {
+    if (!r || r.org_id === org) continue;
+    const S2 = r.data || {}, g = geoOf(S2.shopGeo);
+    if (!g) continue;
+    const mi = geoMi(home, g);
+    if (mi <= NEAR_MI) cands.push({ org: r.org_id, S: S2, mi });
+  }
+  cands.sort((x, y) => x.mi - y.mi);
+  const isTest = async (o: string) => { try { return !!(await dealOf(o)).is_test; } catch (_e) { return false; } };
+  const near: J[] = [];
+  let mineTest: boolean | null = job.test ? true : null;
+  for (const x of cands) {
+    if (near.length >= 3) break;
+    if (await isTest(x.org)) {
+      if (mineTest === null) mineTest = await isTest(org);
+      if (!mineTest) continue;
+    }
+    const [orgRow, line] = await Promise.all([rest("GET", "orgs?select=name&id=eq." + q(x.org) + "&limit=1"), lineFor(x.org).catch(() => null)]);
+    near.push({
+      org: x.org, name: String(x.S.company || (orgRow && orgRow[0] && orgRow[0].name) || "A mover near you"),
+      phone: line ? String(line.phone_number || "") : ownerPhone(x.S), miles: Math.max(1, Math.round(x.mi)),
+      catalog: priceSettings(x.S).catalog.map((i: J) => ({ id: String(i.id), name: String(i.name || ""), cat: String(i.cat || "Other") })),
+    });
+  }
+  return { ok: true, far: true, near };
+}
+/* ---------- a thumbs up for a good customer (batch 25, Dec 16) ----------
+   A crew lead (or the office) gives a customer a thumbs up after the move: job.thumb {by, at, pk: the phone's last 10
+   digits, ek: the email key}. There's no thumbs down, and customers never see it. For the office (or the call center)
+   with that customer's lead, quote or job open, this counts the thumbs up on that customer's other moves with every
+   MoveCrew company: how many, and when the last was; never which company, crew or job. Test jobs don't count. */
+export async function thumbsFor(org: string, ids0: unknown): Promise<J> {
+  const ids = (Array.isArray(ids0) ? ids0 : []).map((x) => String(x || "")).filter((x) => /^[A-Za-z0-9_-]{1,64}$/.test(x)).slice(0, 60);
+  if (!ids.length) return { ok: true, thumbs: {} };
+  const rows = (await rest("GET", "docs?select=doc_id,data&org_id=eq." + q(org) + "&collection=eq.jobs&doc_id=in.(" + ids.join(",") + ")")) || [];
+  const keys: Record<string, { pk: string; ek: string }> = {}, pks = new Set<string>(), eks = new Set<string>();
+  rows.forEach((r: J) => {
+    const jd = (r.data && r.data.d) || {}, p = last10(jd.phone), pk = p.length === 10 ? p : "", ek = jd.email ? emailKey(jd.email) : "";
+    keys[r.doc_id] = { pk, ek };
+    if (pk) pks.add(pk);
+    if (ek) eks.add(ek);
+  });
+  const sel = "docs?select=org_id,doc_id,data&collection=eq.jobs&";
+  const inList = (v: Set<string>) => "(" + Array.from(v).filter((x) => !/[,()"\\]/.test(x)).map(q).join(",") + ")";
+  const [byP, byE] = await Promise.all([
+    pks.size ? rest("GET", sel + "data->thumb->>pk=in." + inList(pks) + "&limit=1000") : Promise.resolve([]),
+    eks.size ? rest("GET", sel + "data->thumb->>ek=in." + inList(eks) + "&limit=1000") : Promise.resolve([]),
+  ]);
+  const seen = new Set<string>(), all: J[] = [];
+  ([] as J[]).concat(byP || [], byE || []).forEach((r: J) => {
+    const k = r.org_id + "/" + r.doc_id, t = r.data && r.data.thumb;
+    if (seen.has(k) || !t || typeof t !== "object" || (r.data && r.data.test)) return;
+    seen.add(k);
+    all.push({ org_id: r.org_id, doc_id: r.doc_id, thumb: t });
+  });
+  const out: Record<string, J> = {};
+  for (const id of ids) {
+    const k = keys[id];
+    if (!k || (!k.pk && !k.ek)) { out[id] = { n: 0 }; continue; }
+    let n = 0, last = 0;
+    all.forEach((r: J) => {
+      if (r.org_id === org && r.doc_id === id) return;
+      const t = r.thumb;
+      if ((k.pk && t.pk === k.pk) || (k.ek && t.ek === k.ek)) { n++; last = Math.max(last, Number(t.at) || 0); }
+    });
+    out[id] = last ? { n, last } : { n };
+  }
+  return { ok: true, thumbs: out };
 }
 // a customer reports damage after the move (batch 11): within 30 days of its last day, five on a move at most; the
 // office is texted (Options > Texts > Damage reports from customers)
@@ -4788,6 +4903,7 @@ async function handleCust(req: Request, b: J): Promise<Response> {
       cust_book: (u, o, j) => custBook(u, o, j), cust_sign: custSign, cust_pay: custPay, cust_reviewed: custReviewedOf, cust_check: (u, o, j) => custCheck(u, o, j),
       cust_request: custRequest,
       cust_claim: custClaim,
+      cust_near: custNear,
     };
     const f = fns[String(b.action)];
     if (!f) return json({ ok: false, message: "Unknown action" }, 400);

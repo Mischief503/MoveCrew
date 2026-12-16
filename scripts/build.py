@@ -16,6 +16,11 @@ a = src.index('<!-- ===== Supabase back end'); b = src.index('</head>', a)
 art = src[:a] + src[b:]
 # the artifact can't reach outside services; this tells the app not to try
 art = art.replace('<head>', '<head>\n<script>window.TALLY_ARTIFACT=true;</script>', 1)
+# claude.ai's artifact server asks each page for a short description to find it by, right after its title (Dec 16)
+art = art.replace('<title>MoveCrew</title>', '<title>MoveCrew</title>\n<meta name="claude:search" content="Software for running a moving company: quotes, a dispatch board, '
+                  'the crew’s phone app with a time clock, signatures, card payments and tips, hours for payroll, storage units and a customer app. '
+                  'It opens on Today, with the day’s jobs and what needs attention, in a phone-first layout with a bar of tabs at the bottom. '
+                  'This copy runs on sample data. Also called moving software, a mover CRM, a dispatch board or a field service app.">', 1)
 open(os.path.join(B, 'tally-artifact.html'), 'w', encoding='utf-8').write(art)
 open(os.path.join(B, 'tally-windows.html'), 'w', encoding='utf-8').write(app_pack.installed(src, app_pack.WINDOWS_FLAGS))
 print('built build/tally-supabase.html, build/tally-artifact.html, build/tally-windows.html, build/site/')

@@ -107,6 +107,44 @@ app, which brings the move up to date and says thank you.
   then the workflow only says so).
 - Tests: `tests/ui/cust.js` (both editions), `tests/ui/cust-hosted.js`, `tests/function/cust.ts`.
 
+## Movers near the new home (Dec 16)
+
+Richie, planning the customer ad: "That app suggest a new company in the area of the new house"; then, asked which
+companies: only the ones that opt in.
+
+- On a finished move (as **Your move was done by** shows), when the new home is farther from the company's shop than
+  Options › **Show customers movers near their new home** says (25 miles to start; the quote's drive back to the shop,
+  else a straight line from the shop's place, else the move's miles), the customer app shows **Movers near your new
+  home**: "Moving again from Dripping Springs?", up to three MoveCrew companies within 60 miles of the new home, nearest
+  first, each with about how far it is, **Call** (its company line, else its owner's phone) and **Ask for a quote**.
+- Only companies that asked to be suggested: Options › **Suggest us to customers moving near us** (off to start), with
+  their shop's place (Setup › Company; the owner's phone looks it up, as for the call center's map). Test companies are
+  suggested only to a test company's customers.
+- **Ask for a quote** opens Book another move for that company, from the new home, with its own item list. It reaches
+  that company as a lead (source "MoveCrew customer app", "Move request from MoveCrew's customer app (they moved near
+  you)"), with the customer's email, so it shows in their app like any other request; its office gets a text from its
+  line ("… found you in MoveCrew's customer app (they just moved near you) and asked for a move …").
+- The server: `cust_near` (where the new home is comes from the app's geocode) and `cust_request` with `to_org`, which
+  is refused unless that company asked to be suggested. In the claude.ai copy the call center's three sample companies
+  stand in, and a request to one is only pretended.
+
+## A thumbs up for a good customer (Dec 16)
+
+Richie: "the crew lead can leave reviews for the customer so the next company can see if they are a good customer";
+then: a thumbs up only, no thumbs down, and customers don't see it.
+
+- After the move (Complete or Paid), the crew lead's card and the office's job sheet have **Good customer?** with
+  **Thumbs up** ("Thumbs up given" once tapped; tap again to take it back). It's kept on the job (`thumb {by, at, pk, ek}`:
+  the phone's last 10 digits and the email key, to match the customer by) and goes in the activity.
+- When that customer asks for another move, their Sales card and the top of their job sheet say **Good customer · 2
+  thumbs up from MoveCrew crews, the last in November 2026**. The hosted app asks the server (`thumbs`, for the office
+  and the call center), which counts every MoveCrew company's thumbs up for that phone or email, never saying which
+  company, crew or job; the claude.ai copy counts its own jobs ("from your crews"). Test jobs don't count. Only the office
+  and the call center see the count, not the crew. One reads "a thumbs up from a MoveCrew crew, in November 2026".
+- Customers never see it (their copy of a move doesn't carry it). The company's privacy page says so: other MoveCrew
+  movers can see how many thumbs up a customer has had, not who gave them; and that movers near a new home may be shown.
+- Options › **Thumbs up for good customers** (on to start).
+
 ## Not built yet
 
 - A Play Store listing for customers (the home-screen app needs none).

@@ -1,12 +1,12 @@
 # Options: what the owner can switch on and off
 
-**Setup › Options** has 66 switches, in nine groups. They apply to everyone in the company and save
+**Setup › Options** has 69 switches, in nine groups. They apply to everyone in the company and save
 as soon as they're flipped. Each switch also sits in the Setup section it belongs to, so the Rate
 card has the pricing switches, Roles has what crew, leads and dispatch can do, and so on. Only the
 owner can change them.
 
 All of them start on, except **Photos before finishing**, **Office approves new quotes from the crew**,
-**Follow-up texts for quotes**, **Dispatch can give refunds**, **Overnight per diem**, **Valuation coverage**, **Card fee on credit cards**, **Cash discount**, **Close out jobs** and **Sales tax** (it starts on only when a tax % is set). The **Options** row in Setup shows how many are on, and the search box at the top of
+**Follow-up texts for quotes**, **Dispatch can give refunds**, **Overnight per diem**, **Suggest us to customers moving near us**, **Valuation coverage**, **Card fee on credit cards**, **Cash discount**, **Close out jobs** and **Sales tax** (it starts on only when a tax % is set). The **Options** row in Setup shows how many are on, and the search box at the top of
 Setup finds a switch by name.
 
 Switching something off hides it from the screens; it doesn't delete anything. Switched back on,
@@ -44,6 +44,7 @@ or the owner taps **Don't show it on Today**; More › Company has it too until 
 | Crew leads make new quotes on site | No **Items different? Make a new quote** on the lead's job card; the office changes quotes on the job sheet. The server refuses a lead's new quote too. See [PRICING.md](PRICING.md#a-new-quote-on-site). |
 | Photos before finishing (starts off) | On: **Finish job** waits for a pickup photo and a delivery photo, and opens Photos to take them. |
 | Truck down button | No Truck down button for the crew (an alert already open still shows). |
+| Thumbs up for good customers | No **Thumbs up** on a finished job (the crew lead's card and the office's job sheet), and no **Good customer** count on the same customer's next lead, quote or job (Dec 16, batch 25). See [CUSTOMERS.md](CUSTOMERS.md#a-thumbs-up-for-a-good-customer-dec-16). |
 
 ## Billing out
 
@@ -106,6 +107,8 @@ The number under a switch (radius, %, $) shows only while the switch is on. See
 | Card fee on credit cards (the %, at most 3; starts off) | No card fee. On (Dec 1): a credit card typed in or one on file pays a fee on top of the payment, 3% to start: Stripe says whether it's a credit card, and the customer sees the fee and the total before it's charged, with **Pay another way**. Never on the crew's tip, a debit card, a pay link, tap to pay, Square or autopay. Quotes, the bill the customer signs and the customer app say so. Turning it on turns **Cash discount** off. See [SETUP-stripe.md](SETUP-stripe.md#the-card-fee). |
 | Cash discount (the %; starts off) | No cash discount. On (Dec 1): the bill is the card price, and cash, checks and Zelle take a percent off (3% to start), as a credit on the bill when the payment is recorded: Collect payment and the job sheet start at the cash price, and less than all of it takes off its share. Quotes, the bill and the customer app say so. Turning it on turns **Card fee on credit cards** off. See [PRICING.md](PRICING.md#the-card-fee-or-the-cash-discount). |
 | Customers book their own quote | The customer app shows the quote but no **Book my move**: "Call or text us to book it." The server refuses a customer's booking too. See [CUSTOMERS.md](CUSTOMERS.md). |
+| Show customers movers near their new home (miles from your shop; 25 to start) | A customer who moves farther than that from your shop sees no other movers in the customer app. On (Dec 16): up to three MoveCrew movers near their new home, from the ones that asked to be suggested. See [CUSTOMERS.md](CUSTOMERS.md#movers-near-the-new-home-dec-16). |
+| Suggest us to customers moving near us (starts off) | Your company isn't suggested. On (Dec 16): another MoveCrew company's customer who moves within 60 miles of your shop can see you, and reaches you only by asking for a quote (a lead in Sales from "MoveCrew customer app"). Needs your shop address in Setup › Company. |
 | Tips for the crew | No tip step when the bill is paid: not in the customer app, not on the crew's or the office's Collect payment (on, Nov 7: Subtotal, then the tip, then the Final total). The server takes no tip either. |
 | Text crew when they're put on a job | No assignment texts. |
 | Text the crew when a job moves | No texts when a job changes day or time. |

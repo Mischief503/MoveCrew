@@ -71,6 +71,9 @@ function seed(opts = {}) {
   ok(/Text to Marcus.*Delivered/.test(sheetTxt) && /You're on Priya Nair/.test(sheetTxt), 'delivered text listed with its wording');
   ok(/Text to Luis.*No phone number.*No phone number saved for Luis/.test(sheetTxt), 'unsent text shows why');
   ok(/Call to Marcus.*Talked 3m 4s/.test(sheetTxt) && /Call from Priya Nair.*Missed/.test(sheetTxt), 'calls listed with talk time and missed callbacks');
+  await sleep(300);   // the sheet asks once how many thumbs up Priya has from other moves (asks are batched for 250 ms)
+  const th = calls.fn.filter((c) => c.body.action === 'thumbs');
+  ok(th.length === 1 && JSON.stringify(th[0].body.jobIds) === '["j1"]' && th[0].init.headers.Authorization === 'Bearer tok-u-owner', 'the office’s job sheet asks the server once how many thumbs up the customer has');
   calls.fn.length = 0;
   const chip = () => $$('#sheet [data-act="sh:crew"]').find((c) => c.dataset.n === 'Luis');
   click(chip()); await sleep(5); click(chip()); await sleep(5); click(chip()); await sleep(20);

@@ -33,7 +33,7 @@ const L = (m) => label + ': ' + m;
   ok(chips.indexOf('Ortega family') >= 0 && chips.indexOf('Marcus Tull') >= 0 && chips.indexOf('Devon Reyes (no email)') >= 0 && chips.findIndex((c) => /no email/.test(c)) > chips.indexOf('Lena Wu'), L('See it their way › Customer: each customer, the ones without an email on their move last (' + chips.length + ')'));
   click('#more .panel button[data-act="more:close"]'); await sleep(5);
   await go('settings', 'customers');
-  ok(/Customer app/.test(view()) && /sign in with the email on their move/.test(view()) && !!$('[data-s="reviewUrl"]') && $$('#view input[role="switch"]').length === 2, L('Setup › Customer app: how customers get in, the review page, and two switches'));
+  ok(/Customer app/.test(view()) && /sign in with the email on their move/.test(view()) && !!$('[data-s="reviewUrl"]') && $$('#view input[role="switch"]').length === 4, L('Setup › Customer app: how customers get in, the review page, and four switches (batch 25: movers near the new home, and being suggested)'));
   const rv = $('[data-s="reviewUrl"]'); rv.value = 'g.page/r/ace'; rv.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(10);
   T.render(); await sleep(10);
   ok(/needs to start with https:\/\//.test(view()), L('a review link that isn’t a web address says so'));

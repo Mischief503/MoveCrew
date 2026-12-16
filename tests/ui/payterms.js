@@ -18,8 +18,8 @@ const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ') : '');
   /* ---------------- the switches: one or the other ---------------- */
   await go('settings', 'options'); await sleep(10);
   const fee = $('input[role="switch"][data-s="opt.cardFee"]'), disc = $('input[role="switch"][data-s="opt.cashDisc"]');
-  ok(fee && disc && !fee.checked && !disc.checked && fee.closest('.optgrp').dataset.g === 'pay' && disc.closest('.optgrp').dataset.g === 'pay' && /56 of 66 on/.test($('#optCount').textContent),
-    L('Options › Payments: Card fee on credit cards and Cash discount, both off to start (56 of 66 on)'));
+  ok(fee && disc && !fee.checked && !disc.checked && fee.closest('.optgrp').dataset.g === 'pay' && disc.closest('.optgrp').dataset.g === 'pay' && /58 of 69 on/.test($('#optCount').textContent),
+    L('Options › Payments: Card fee on credit cards and Cash discount, both off to start (58 of 69 on)'));
   ok(T.payTermsWords(T.payTermsOf(S()), 500) === '' && !T.payTermsOf(S()).fee && !T.payTermsOf(S()).disc, L('off: quotes and bills say nothing about either'));
   flip('cardFee', true); await sleep(10);
   ok(S().opt.cardFee === true && $('[data-s="cardFeePct"]').value === '3' && !fee.closest('.opt').querySelector('.optn').hidden && /at most 3/.test(txt(fee.closest('.opt'))),
