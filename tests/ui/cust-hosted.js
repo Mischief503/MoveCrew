@@ -94,13 +94,17 @@ const db0 = () => ({ docs: [], access_requests: [], comm_log: [], comm_lines: []
   const byc = $('#view .cm-by') ? $('#view .cm-by').textContent.replace(/\s+/g, ' ') : '';
   ok(/Your move was done by ?Ace Moving/.test(byc) && /Marcus’s crew of 2/.test(byc) && !!$('#view .cm-by [data-act="cs:again"]'), 'the moved-by card: Ace Moving, Marcus’s crew, and Book another move');
   click('#view [data-act="cs:again"]'); await sleep(15);
-  ok($$('#cust .rqrooms .grp').length === 3 && $('#csaFrom').value === '77 Ridge Rd', 'Book another move: Ace Moving’s own items (from the server), from her new place');
+  ok(/Copy your last move’s inventory\? ?Last time: 1 × Sofa \(3-seat\)\. 1 item in all\./.test(sheet()) && $('#csaFrom').value === '77 Ridge Rd', 'Book another move: copy her last move’s inventory? (1 sofa), from her new place');
   const fill = (id, v) => { const e = $('#' + id); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); };
   fill('csaTo', '12 Lake Dr'); fill('csaD1', later); fill('csaPhone', '512-555-0142');
+  click('#cust [data-act="cs:invcopy"]'); await sleep(5);
+  ok(/Need to change anything\?/.test(sheet()) && /1 × Sofa \(3-seat\)/.test(sheet()), 'copied: need to change anything?');
+  click('#cust [data-act="cs:invedit"]'); await sleep(5);
+  ok($$('#cust .rqrooms .grp').length === 3 && $('#csi_sofa3').textContent === '1', 'Yes, edit it: Ace Moving’s own items (from the server), the sofa already in');
   click('[data-act="cs:itinc"][data-id="bedq"]'); click('[data-act="cs:itinc"][data-id="bedq"]');
   click('[data-act="cs:againgo"]'); await sleep(150);
   const rqc = S.calls.find((c) => c.action === 'cust_request');
-  ok(rqc && rqc.org === ORG && rqc.jobId === 'd1' && rqc.from === '77 Ridge Rd' && rqc.to === '12 Lake Dr' && rqc.d1 === later && rqc.d2 === later && rqc.items.bedq === 2 && rqc.name === 'Priya Nair' && rqc.phone === '512-555-0142',
+  ok(rqc && rqc.org === ORG && rqc.jobId === 'd1' && rqc.from === '77 Ridge Rd' && rqc.to === '12 Lake Dr' && rqc.d1 === later && rqc.d2 === later && rqc.items.bedq === 2 && rqc.items.sofa3 === 1 && rqc.name === 'Priya Nair' && rqc.phone === '512-555-0142',
     'sent to the server: from her move with Ace Moving, the addresses, the day (one day: first and last the same), what’s moving, her name and phone');
   ok(/Sent!/.test(sheet()) && T.custMoves().some((m) => m.id === 'r1' && T.custStage(m) === 'request'), 'Sent, and her moves read again: the request is there');
   click('#cust .sheet-head [data-act="cs:close"]'); await sleep(10);

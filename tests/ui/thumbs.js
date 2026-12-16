@@ -26,8 +26,8 @@ const isoIn = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return 
   ok(sw('thumbs') && sw('thumbs').checked && sw('thumbs').closest('.optgrp').dataset.g === 'field' && /Thumbs up for good customers/.test(txt(sw('thumbs').closest('.opt'))),
     L('Options › Crew and field › Thumbs up for good customers: on to start'));
   ok(sw('suggestOthers') && sw('suggestOthers').checked && sw('suggestMe') && !sw('suggestMe').checked && sw('suggestMe').closest('.optgrp').dataset.g === 'cust' &&
-    /Suggest us to customers moving near us/.test(txt(sw('suggestMe').closest('.opt'))) && /Show customers movers near their new home/.test(txt(sw('suggestOthers').closest('.opt'))),
-    L('Options › Customer app: Show customers movers near their new home on, Suggest us to customers moving near us off (only companies that opt in are suggested)'));
+    /Suggest us to customers moving near us/.test(txt(sw('suggestMe').closest('.opt'))) && /Show customers other MoveCrew movers/.test(txt(sw('suggestOthers').closest('.opt'))),
+    L('Options › Customer app: Show customers other MoveCrew movers on, Suggest us to customers moving near us off (only companies that opt in are suggested)'));
   const mi = $('#view input[data-s="suggestMi"]');
   ok(mi && Number(mi.value) === 25 && /58 of 69 on/.test(txt($('#optCount'))), L('the distance under it: 25 miles from the shop to start; 58 of 69 switches on'));
   T.ui.setSec = ''; T.render();
@@ -127,7 +127,7 @@ const isoIn = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return 
   ok(/Tell Hill Country Movers about your next move/.test(sheet()) && $('#csaFrom').value === mt.d.to && /Send to Hill Country Movers/.test(sheet()), L('Ask for a quote: Book another move, to Hill Country Movers, from the new home'));
   $('#csaTo').value = '8 Elm St, Kyle, TX'; $('#csaTo').dispatchEvent(new w.Event('input', { bubbles: true }));
   $('#csaD1').value = isoIn(10); $('#csaD1').dispatchEvent(new w.Event('input', { bubbles: true })); $('#csaD1').dispatchEvent(new w.Event('change', { bubbles: true }));
-  click($('#cust [data-act="cs:itinc"]')); await sleep(5);
+  click($('#cust [data-act="cs:invcopy"]')); await sleep(5);   // what Marcus moved last time (batch 26)
   click($('#cust [data-act="cs:againgo"]')); await sleep(20);
   ok(/Sent!/.test(sheet()) && /Hill Country Movers has your move request/.test(sheet()) && st().jobs.length === jobsBefore, L('sent: Hill Country Movers has it (here a sample company, so nothing lands in this copy)'));
   click('#cust [data-act="cs:close"]'); await sleep(10);
@@ -138,7 +138,7 @@ const isoIn = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return 
   await end();
   mt.d.milesBack = 40; S().opt = Object.assign({}, S().opt, { suggestOthers: false });
   await preview('Marcus Tull');
-  ok(!$('#view .cm-near'), L('Options › Show customers movers near their new home off: none'));
+  ok(!$('#view .cm-near'), L('Options › Show customers other MoveCrew movers off: none'));
   await end();
   S().opt.suggestOthers = true; S().suggestMi = 50;
   await preview('Marcus Tull');
@@ -149,8 +149,8 @@ const isoIn = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return 
   /* ---------- the privacy page says so ---------- */
   const pv = w.webDocHtml('privacy', 'Ace Moving', '');
   ok(/A thumbs up from our crew/.test(pv) && /how many thumbs up a customer has had, but not who gave them/.test(pv) && /There’s no thumbs down/.test(pv) &&
-    /Movers near a new home/.test(pv) && /asked to be listed/.test(pv) && /Updated December 16, 2026/.test(pv) && /Updated November 30, 2026/.test(w.webDocHtml('terms', 'Ace Moving', '')),
-    L('the privacy page: a thumbs up can be seen by other MoveCrew movers (how many, never who), and movers near a new home; updated Dec 16 (the texting terms keep Nov 30)'));
+    /Other MoveCrew movers/.test(pv) && /search for another mover/.test(pv) && /asked to be listed/.test(pv) && /Updated December 16, 2026/.test(pv) && /Updated November 30, 2026/.test(w.webDocHtml('terms', 'Ace Moving', '')),
+    L('the privacy page: a thumbs up can be seen by other MoveCrew movers (how many, never who), and other MoveCrew movers (near a new home, or found in a search); updated Dec 16 (the texting terms keep Nov 30)'));
 
   ok(!A.errors.length, L('no script errors: ' + A.errors.slice(0, 2).join(' | ')));
   process.exit(summary(label) ? 1 : 0);

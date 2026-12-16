@@ -150,8 +150,8 @@ const L = (m) => label + ': ' + m;
   ok(/Your move was done by ?Your Moving Co\./.test(by) && /Marcus’s crew of 2/.test(by) && /\(512\) 555-0100/.test(by) && $('#view .cm-by a[href^="tel:"]') && $('#view .cm-by a[href^="sms:"]') && $('#view .cm-by [data-act="cs:again"]'),
     L('after the move: the company that did it, the crew, how to reach them, and Book another move'));
   click('#view [data-act="cs:again"]'); await sleep(15);
-  ok(/Book another move/.test(sheet()) && $('#csaFrom').value === mj.d.to && !$('#csaTo').value && $('#csaD1') && $('#csaD2') && $$('#cust .rqrooms .grp').length >= 5 && $('#csaName').value === 'Marcus Tull',
-    L('Book another move: from their new place, the days they can move, what’s moving room by room, their name'));
+  ok(/Book another move/.test(sheet()) && $('#csaFrom').value === mj.d.to && !$('#csaTo').value && $('#csaD1') && $('#csaD2') && /Copy your last move’s inventory\?/.test(sheet()) && !$('#cust .rqrooms') && $('#csaName').value === 'Marcus Tull',
+    L('Book another move: from their new place, the days they can move, what’s moving (first: copy last time’s?), their name'));
   const fill = (id, v) => { const e = $('#' + id); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); };
   const dayN = (n) => { const d = new w.Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   click('[data-act="cs:againgo"]'); await sleep(5);
@@ -163,7 +163,11 @@ const L = (m) => label + ': ' + m;
   fill('csaD1', dayN(10)); fill('csaD2', dayN(5)); click('[data-act="cs:againgo"]'); await sleep(5);
   ok(err() === 'The last day comes after the first.' || $('#csaD2').value === dayN(10), L('the last day can’t come before the first'));
   fill('csaD2', dayN(17)); click('[data-act="cs:againgo"]'); await sleep(5);
-  ok(err() === 'Tap + on at least one thing that’s moving.', L('then what’s moving'));
+  ok(err() === 'Copy your last move’s inventory, or start fresh.', L('then what’s moving: ' + err()));
+  click('#cust [data-act="cs:invfresh"]'); await sleep(5);
+  ok($$('#cust .rqrooms .grp').length >= 5 && $('#csaTo').value === '9 Elm St, Austin' && $('#csaD2').value === dayN(17), L('Start fresh: the rooms, empty, and what they typed is still there'));
+  click('[data-act="cs:againgo"]'); await sleep(5);
+  ok(err() === 'Tap + on at least one thing that’s moving.', L('then something that’s moving'));
   click('[data-act="cs:itinc"][data-id="sofa3"]'); click('[data-act="cs:itinc"][data-id="bedq"]'); click('[data-act="cs:itinc"][data-id="bedq"]'); click('[data-act="cs:itdec"][data-id="sofa3"]'); click('[data-act="cs:itinc"][data-id="sofa3"]'); await sleep(5);
   ok($('#csi_bedq').textContent === '2' && $('#csi_sofa3').textContent === '1' && /3 items/.test($('#csaN').textContent), L('+ and −: the counts change where they are (' + $('#csaN').textContent + ')'));
   const sr = $('#csaSearch'); sr.value = 'piano'; sr.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(5);

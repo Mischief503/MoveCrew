@@ -739,7 +739,7 @@ DB.docs = DB.docs.filter((x) => x.path !== "jobs/st1");
   ok(r.body.far === true && r.body.near.length === 1, "the company's own distance counts (10 mi): suggested again");
   setRow.data.opt = { ...(setRow.data.opt || {}), suggestOthers: false };
   r = await app("tok-priya", { action: "cust_near", org: ORG, jobId: "d1", ...KYLE });
-  ok(r.body.ok && r.body.near.length === 0, "Ace switched off Show customers movers near their new home: none");
+  ok(r.body.ok && r.body.near.length === 0, "Ace switched off Show customers other MoveCrew movers: none");
   setRow.data = clone(setWas); d1row.data.d.milesBack = "34";
   r = await app("tok-sam", { action: "cust_near", org: ORG, jobId: "d1", ...KYLE });
   ok(r.status === 404, "Sam can't ask about Priya's move");
@@ -782,6 +782,51 @@ DB.docs = DB.docs.filter((x) => x.path !== "jobs/st1");
   ok(r.body.ok && Object.keys(r.body.thumbs).length === 0, "Thumbs up for good customers off: no counts");
   setRow.data = clone(setWas);
   DB.docs = DB.docs.filter((x) => ["jobs/zt", "jobs/dt", "jobs/tt", "jobs/nn"].indexOf(x.path) < 0);
+}
+
+/* ---------- batch 26 (Dec 16): Find another mover, in Book another move ---------- */
+{
+  const ORG3 = "33333333-3333-3333-3333-333333333333", ORG5 = "55555555-5555-5555-5555-555555555555";   // batch 25's movers: Hill Country (listed, San Marcos), Far Away (listed, Dallas); Quiet Movers isn't listed
+  const setRow = DB.docs.find((x) => x.org_id === ORG && x.path === "org/settings"), setWas = clone(setRow.data);
+  const hcRow = DB.docs.find((x) => x.org_id === ORG3 && x.path === "org/settings"), hcWas = clone(hcRow.data);
+  const KYLE = { lat: 29.9891, lon: -97.8772 };
+  r = await app("tok-priya", { action: "cust_list" });
+  ok(r.body.companies.find((c: any) => c.org === ORG).others === true, "batch 26: her app hears that Ace shows customers other movers, so Book another move has Find another mover");
+  r = await app("tok-priya", { action: "cust_movers", org: ORG, jobId: "d1", ...KYLE });
+  const m0 = r.body.movers && r.body.movers[0];
+  ok(r.status === 200 && r.body.ok && r.body.movers.length === 1 && m0.org === ORG3 && m0.name === "Hill Country Movers" && m0.miles === 8 && m0.town === "San Marcos" && m0.phone === "+15125557700" &&
+    m0.catalog.length === fn.priceSettings({}).catalog.length, "no words: the listed movers within 60 mi of her pickup, with the miles, the town, the line and its items (not Quiet Movers, not Dallas, not Ace)");
+  r = await app("tok-priya", { action: "cust_movers", org: ORG, jobId: "d1", ...KYLE, q: "  FAR   away " });
+  ok(r.body.ok && r.body.movers.length === 1 && r.body.movers[0].org === ORG5 && r.body.movers[0].miles > 150, "words find a listed mover by name anywhere (any case, extra spaces), with how far it is: " + (r.body.movers[0] || {}).miles + " mi");
+  r = await app("tok-priya", { action: "cust_movers", org: ORG, jobId: "d1", q: "san marcos" });
+  ok(r.body.ok && r.body.movers.length === 1 && r.body.movers[0].org === ORG3 && r.body.movers[0].miles === null, "a town finds the listed movers whose shop is there; with no place for her pickup, no miles");
+  r = await app("tok-priya", { action: "cust_movers", org: ORG, jobId: "d1", ...KYLE, q: "quiet" });
+  ok(r.body.ok && r.body.movers.length === 0, "a mover that never asked to be listed isn't found, even by its name");
+  r = await app("tok-priya", { action: "cust_movers", org: ORG, jobId: "d1" });
+  ok(r.body.ok && r.body.movers.length === 0, "no place and no words: nothing");
+  setRow.data.opt = { ...(setRow.data.opt || {}), suggestMe: true }; setRow.data.shopGeo = { lat: 30.2672, lon: -97.7431, addr: "1 Congress Ave, Austin, TX" };
+  r = await app("tok-priya", { action: "cust_movers", org: ORG, jobId: "d1", ...KYLE, q: "a" });
+  ok(r.body.ok && r.body.movers.length >= 2 && !r.body.movers.some((x: any) => x.org === ORG) && r.body.movers[0].org === ORG3, "never her own company, even when it's listed; nearest first");
+  setRow.data = clone(setWas);
+  setRow.data.opt = { ...(setRow.data.opt || {}), suggestOthers: false };
+  r = await app("tok-priya", { action: "cust_movers", org: ORG, jobId: "d1", ...KYLE });
+  ok(r.body.ok && r.body.off === true && r.body.movers.length === 0, "Ace switched off Show customers other MoveCrew movers: no search");
+  r = await app("tok-priya", { action: "cust_list" });
+  ok(r.body.companies.find((c: any) => c.org === ORG).others === false, "and her app hears it, so Find another mover isn't offered");
+  setRow.data = clone(setWas);
+  r = await app("tok-sam", { action: "cust_movers", org: ORG, jobId: "d1", ...KYLE });
+  ok(r.status === 404, "Sam can't search from Priya's move");
+  // she sends it to the mover she found: the lead and the office's text say she found them in a search
+  hcRow.data = { ...hcRow.data, office: [{ name: "Hank", kind: "owner" }], contacts: { Hank: "512-555-7701" } };
+  const sentBefore = sent.length;
+  r = await app("tok-priya", { ...reqOf({ from: "120 Bunton Rd, Kyle, TX", to: "8 Elm St, Buda, TX" }), to_org: ORG3, via: "search" });
+  const nl = DB.docs.find((x) => x.org_id === ORG3 && x.collection === "jobs" && x.doc_id === r.body.jobId);
+  ok(r.body.ok && nl && nl.data.status === "lead" && nl.data.d.source === "MoveCrew customer app" && Object.values(nl.data.log).some((l: any) => /they found you in a search/.test(l.ev)),
+    "sent to the mover she found: a lead at Hill Country Movers that says she found them in a search");
+  const tx = sent.slice(sentBefore).find((m: any) => m.From === "+15125557700");
+  ok(tx && /found you in MoveCrew's customer app and asked for a move/.test(tx.Body) && !/moved near you/.test(tx.Body), "its office is texted from its own line: " + (tx && tx.Body));
+  hcRow.data = clone(hcWas);
+  DB.docs = DB.docs.filter((x) => !(x.org_id === ORG3 && x.collection === "jobs"));
 }
 
 console.log(`\ncust: ${passes} passed, ${failures} failed`);

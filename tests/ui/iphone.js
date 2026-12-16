@@ -72,6 +72,10 @@ const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') 
   await p.fill('#csaTo', '2210 Lakeview Dr, Austin');
   await p.fill('#csaD1', d(14)); await p.fill('#csaD2', d(21));
   ok((await p.inputValue('#csaD1')) === d(14) && (await p.inputValue('#csaD2')) === d(21), L('the date boxes take the first and last day'));
+  w = await fits(); ok(!w.length, L('Book another move, Copy your last move’s inventory?, fits ' + w.join(', ')));
+  await tap('#cust [data-act="cs:invcopy"]', 200);
+  w = await fits(); ok(!w.length && /Need to change anything\?/.test(await p.textContent('#cust')), L('copied, Need to change anything?, fits ' + w.join(', ')));
+  await tap('#cust [data-act="cs:invedit"]', 200);
   await p.evaluate(() => { document.querySelectorAll('#cust .rqrooms details')[0].open = true; }); await sleep(100);
   await tap('#cust [data-act="cs:itinc"][data-id="sofa3"]', 100);
   await p.fill('#csaPhone', '512-555-0144');

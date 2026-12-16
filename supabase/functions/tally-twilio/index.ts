@@ -22,7 +22,7 @@
 //
 // Routes:
 //   POST /app            the MoveCrew app: {action:'job'|'forms'|'short'|'call'|'line'|'pay_…', org, jobId}
-//                        and a customer's own: {action:'cust_list'|'cust_book'|'cust_sign'|'cust_pay'|'cust_check'|'cust_reviewed'|'cust_profile'|'cust_request'|'cust_claim'|'cust_near'}
+//                        and a customer's own: {action:'cust_list'|'cust_book'|'cust_sign'|'cust_pay'|'cust_check'|'cust_reviewed'|'cust_profile'|'cust_request'|'cust_claim'|'cust_near'|'cust_movers'}
 //                        and Sales: {action:'quote_text'|'sales_text', org, jobId, url | body} (any cust_… goes to the customer side)
 //                        and {action:'sos', org, msgId, kind:'start'|'end'} for emergency alerts
 //                        and walk-through video calls: {action:'walk_open'|'walk_poll'|'walk_offer'|'walk_end'|'walk_part'|
@@ -4212,7 +4212,7 @@ async function custList(user: J): Promise<J> {
       const paidC = paidWithLedger(x.job, await ledgerFor(org, x.id));
       moves.push(custCopy(org, S, { ...x.job, id: x.job.id || x.id }, { company, phone, paidC, pages }));
     }
-    companies.push({ org, name: company, phone, catalog: priceSettings(S).catalog.map((i: J) => ({ id: String(i.id), name: String(i.name || ""), cat: String(i.cat || "Other") })) });
+    companies.push({ org, name: company, phone, others: optOn(S, "suggestOthers"), catalog: priceSettings(S).catalog.map((i: J) => ({ id: String(i.id), name: String(i.name || ""), cat: String(i.cat || "Other") })) });
   }
   return { ok: true, email: user.email, name: user.name, phone: user.phone, moves, companies };
 }
@@ -4236,7 +4236,7 @@ export async function custRequest(user: J, org: string, jobId: string, b: J): Pr
     if (!S2 || !optOn(S2, "suggestMe")) return { ok: false, message: "That mover isn't taking requests in the app right now." };
     S0 = S2;
   }
-  const S = priceSettings(S0), co = company(S0), near = dest !== org;
+  const S = priceSettings(S0), co = company(S0), near = dest !== org, found = near && String(b.via || "") === "search";   // found = Find another mover (batch 26)
   const line1 = (v: unknown, n: number) => String(v || "").trim().replace(/\s+/g, " ").slice(0, n);
   const from = line1(b.from, 200), to = line1(b.to, 200), name = line1(b.name, 120), phone = line1(b.phone, 40), note = String(b.note || "").trim().slice(0, 600);
   const d1 = String(b.d1 || ""), d2 = String(b.d2 || "") || d1, t = today();
@@ -4272,7 +4272,7 @@ export async function custRequest(user: J, org: string, jobId: string, b: J): Pr
     req: { at: ts, by: "customer", key: user.key, from: d1, to: d2, note }, log: {},
   };
   const range = fmtDay(d1) + (d2 !== d1 ? " to " + fmtDay(d2) : "");
-  addLog(job, ts, (near ? "Move request from MoveCrew’s customer app (they moved near you)" : "Move request from the customer app") + ": can move " + range);
+  addLog(job, ts, (found ? "Move request from MoveCrew’s customer app (they found you in a search)" : near ? "Move request from MoveCrew’s customer app (they moved near you)" : "Move request from the customer app") + ": can move " + range);
   if (c.job.test) job.test = true;
   await rest("POST", "docs", { org_id: dest, path: "jobs/" + id, collection: "jobs", doc_id: id, data: job, updated_at: nowIso() });
   // the office hears it, when the company line is set up
@@ -4281,7 +4281,7 @@ export async function custRequest(user: J, org: string, jobId: string, b: J): Pr
     if (line && !job.test && alertOn(S0, "custReq")) {
       for (const n of ringNames(S0)) {
         await sendText({ org: dest, line, jobId: id, purpose: "custreq", staff: n, to: contacts(S0)[n],
-          body: co + ": " + gsm(name) + (near ? " found you in MoveCrew's customer app (they just moved near you) and asked for a move" : " asked for another move in the customer app") +
+          body: co + ": " + gsm(name) + (found ? " found you in MoveCrew's customer app and asked for a move" : near ? " found you in MoveCrew's customer app (they just moved near you) and asked for a move" : " asked for another move in the customer app") +
             ", any day " + range + ". Call them at " + phone + " to set it up in MoveCrew." });
       }
     }
@@ -4290,7 +4290,7 @@ export async function custRequest(user: J, org: string, jobId: string, b: J): Pr
 }
 /* ---------- movers near the new home (batch 25, Dec 16) ----------
    Richie: "That app suggest a new company in the area of the new house". For a customer's finished move, when the new
-   home is farther from the company's shop than Options › Show customers movers near their new home says (suggestMi, 25
+   home is farther from the company's shop than Options › Show customers other MoveCrew movers says (suggestMi, 25
    to start; the quote's drive back to the shop, else a straight line, else the move's miles), up to three MoveCrew
    companies within 60 mi of the new home, from the ones that asked to be suggested (Options › Suggest us to customers
    moving near us, off to start), nearest first. The app sends where the new home is (its geocode); test companies are
@@ -4336,13 +4336,66 @@ export async function custNear(user: J, org: string, jobId: string, b: J): Promi
       if (!mineTest) continue;
     }
     const [orgRow, line] = await Promise.all([rest("GET", "orgs?select=name&id=eq." + q(x.org) + "&limit=1"), lineFor(x.org).catch(() => null)]);
-    near.push({
-      org: x.org, name: String(x.S.company || (orgRow && orgRow[0] && orgRow[0].name) || "A mover near you"),
-      phone: line ? String(line.phone_number || "") : ownerPhone(x.S), miles: Math.max(1, Math.round(x.mi)),
-      catalog: priceSettings(x.S).catalog.map((i: J) => ({ id: String(i.id), name: String(i.name || ""), cat: String(i.cat || "Other") })),
-    });
+    near.push(moverCard(x, orgRow, line));
   }
   return { ok: true, far: true, near };
+}
+// what the customer app shows of a listed mover: name, phone (the company line, else the owner's), miles, town, its items
+function shopAddrOf(S: J): string { return String(S.shopAddress || (S.shopGeo && S.shopGeo.addr) || ""); }
+export function townOfAddr(addr: string): string {
+  const p = String(addr || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (p.length >= 3) return p[p.length - 2];
+  if (p.length === 2) return /^[A-Za-z]{2}(\s+\d{5}(-\d{4})?)?$/.test(p[1]) ? p[0] : p[1];
+  return "";
+}
+function moverCard(x: J, orgRow: J, line: J): J {
+  return {
+    org: x.org, name: String(x.S.company || (orgRow && orgRow[0] && orgRow[0].name) || "A mover near you"),
+    phone: line ? String(line.phone_number || "") : ownerPhone(x.S), miles: x.mi == null ? null : Math.max(1, Math.round(x.mi)), town: townOfAddr(shopAddrOf(x.S)),
+    catalog: priceSettings(x.S).catalog.map((i: J) => ({ id: String(i.id), name: String(i.name || ""), cat: String(i.cat || "Other") })),
+  };
+}
+/* ---------- Find another mover (batch 26, Dec 16) ----------
+   Richie: "During the box a new move process should have a option to search new companies". In Book another move, a
+   customer of a company that shows customers other movers (Options › Show customers other MoveCrew movers) can look
+   for another MoveCrew mover: with no words, the listed movers within 60 mi of the pickup (the app sends where it is),
+   nearest first; with words, the listed movers whose name or shop address has them, anywhere, nearest first. Only
+   companies that asked to be listed (Options › Suggest us to customers moving near us) and have a shop location; never
+   their own company; test companies only for a test company's customers; ten at most. */
+export async function custMovers(user: J, org: string, jobId: string, b: J): Promise<J> {
+  const c = await custJob(user, org, jobId);
+  if (c.err) return { ok: false, message: c.err, status: c.status };
+  const S = c.S || {}, job = c.job;
+  if (!optOn(S, "suggestOthers")) return { ok: true, off: true, movers: [] };
+  const at = geoOf({ lat: b.lat, lon: b.lon });
+  const words = String(b.q || "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!at && !words) return { ok: true, movers: [] };
+  const rows = (await rest("GET", "docs?select=org_id,data&path=eq." + q("org/settings") + "&data->opt->>suggestMe=eq.true&limit=500")) || [];
+  const cands: J[] = [];
+  for (const r of rows) {
+    if (!r || r.org_id === org) continue;
+    const S2 = r.data || {}, g = geoOf(S2.shopGeo);
+    if (!g) continue;
+    const mi = at ? geoMi(at, g) : null;
+    if (words) {
+      if (String(S2.company || "").toLowerCase().indexOf(words) < 0 && shopAddrOf(S2).toLowerCase().indexOf(words) < 0) continue;
+    } else if (mi === null || mi > NEAR_MI) continue;
+    cands.push({ org: r.org_id, S: S2, mi });
+  }
+  cands.sort((x, y) => (x.mi ?? 1e9) - (y.mi ?? 1e9) || String(x.S.company || "").localeCompare(String(y.S.company || "")));
+  const isTest = async (o: string) => { try { return !!(await dealOf(o)).is_test; } catch (_e) { return false; } };
+  const movers: J[] = [];
+  let mineTest: boolean | null = job.test ? true : null;
+  for (const x of cands) {
+    if (movers.length >= 10) break;
+    if (await isTest(x.org)) {
+      if (mineTest === null) mineTest = await isTest(org);
+      if (!mineTest) continue;
+    }
+    const [orgRow, line] = await Promise.all([rest("GET", "orgs?select=name&id=eq." + q(x.org) + "&limit=1"), lineFor(x.org).catch(() => null)]);
+    movers.push(moverCard(x, orgRow, line));
+  }
+  return { ok: true, movers };
 }
 /* ---------- a thumbs up for a good customer (batch 25, Dec 16) ----------
    A crew lead (or the office) gives a customer a thumbs up after the move: job.thumb {by, at, pk: the phone's last 10
@@ -4904,6 +4957,7 @@ async function handleCust(req: Request, b: J): Promise<Response> {
       cust_request: custRequest,
       cust_claim: custClaim,
       cust_near: custNear,
+      cust_movers: custMovers,
     };
     const f = fns[String(b.action)];
     if (!f) return json({ ok: false, message: "Unknown action" }, 400);

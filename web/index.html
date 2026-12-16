@@ -1273,9 +1273,17 @@ details.acc.needs>summary .ico{width:19px;height:19px;color:var(--warn)}
 .thumbnote,.sthumb{display:flex;align-items:center;gap:8px}
 .thumbnote .ico,.sthumb .ico{width:20px;height:20px}
 .sthumb{margin:6px 0 2px;font-size:13px;color:var(--text)}
-.cm-near .nearco{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line2)}
-.cm-near .nearco b{display:block}
-.cm-near .nearco small{display:block;font-size:12.5px}
+.nearco{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line2)}
+.nearco b{display:block}
+.nearco small{display:block;font-size:12.5px}
+.csmover,.csfind{padding-top:2px;padding-bottom:2px}
+.csmover .nearco,.csfind>.nearco:first-child{border-top:0}
+.csfind>.hint{margin:10px 0}
+.csinv{display:grid;gap:8px}
+.csinv .hint{margin:0}
+.csinvq{font-weight:700;font-size:15px}
+.csinvlist{margin:0;padding-left:20px;font-size:14px}
+.csinvlist li{margin:2px 0}
 </style>
 <style id="splashCss">
 /* the loading screen: a hand truck with boxes, rolling (Richie, Nov 6), in the new icon's colours */
@@ -2338,8 +2346,8 @@ var OPTS=[
   {g:'pay',k:'cashDisc',def:false,t:'Cash discount',h:'The bill is the card price, and paying by cash, check or Zelle takes a percent off: a credit on the bill when the payment is recorded. Quotes and bills say so. It works in every state. A company uses this or the card fee, not both.',n:{p:'cashDiscPct',l:'Cash discount (%)',step:'0.1'}},
   {g:'cust',k:'custBook',t:'Customers book their own quote',h:'In the customer app they accept the quote and book it. It shows in Needs scheduling for dispatch to add the truck and crew.'},
   {g:'cust',k:'custTips',t:'Tips for the crew',h:'When the bill is paid after the move, the customer sees the subtotal, picks a tip (or No tip), then the final total: in the customer app, and on the crew’s or the office’s Collect payment. The tip goes to the movers on the job, apart from the bill, split the way Payroll settings say.'},
-  {g:'cust',k:'suggestOthers',t:'Show customers movers near their new home',h:'A customer who moves far from your shop sees up to three MoveCrew movers near their new home in the customer app, from the companies that asked to be suggested.',n:{p:'suggestMi',l:'When they move more than this many miles from your shop',step:'5'}},
-  {g:'cust',k:'suggestMe',def:false,t:'Suggest us to customers moving near us',h:'MoveCrew’s customer app can suggest your company to another MoveCrew company’s customer who moves within 60 miles of your shop. They reach you only by asking for a quote. It needs your shop address in Setup › Company.'},
+  {g:'cust',k:'suggestOthers',t:'Show customers other MoveCrew movers',h:'Movers near their new home: a customer who moves far from your shop sees up to three MoveCrew movers near the new home in the customer app. Find another mover: when they book another move, they can search MoveCrew movers by name or town and send it to one of them. Only companies that asked to be listed appear.',n:{p:'suggestMi',l:'When they move more than this many miles from your shop',step:'5'}},
+  {g:'cust',k:'suggestMe',def:false,t:'Suggest us to customers moving near us',h:'MoveCrew’s customer app can list your company for another MoveCrew company’s customers: among the movers near their new home when they move within 60 miles of your shop, and in Find another mover when they book a move. They reach you only by asking for a quote. It needs your shop address in Setup › Company.'},
   {g:'texts',p:'comms.alerts.assigned',t:'Text crew when they’re put on a job',h:'And when they’re taken off one.'},
   {g:'texts',p:'comms.alerts.moved',t:'Text the crew when a job moves',h:'To a new day or time.'},
   {g:'texts',p:'comms.alerts.tomorrow',t:'Texts the evening before',h:'Everyone gets their jobs for tomorrow, and the office gets who hasn’t confirmed.'},
@@ -4981,7 +4989,7 @@ function custByHtml(m){
 }
 /* ---------- movers near the new home (batch 25, Dec 16) ----------
    Richie: "That app suggest a new company in the area of the new house". A customer who moved farther from the
-   company's shop than Options › Show customers movers near their new home says (25 mi to start) sees, under Your move
+   company's shop than Options › Show customers other MoveCrew movers says (25 mi to start) sees, under Your move
    was done by, up to three MoveCrew companies within 60 mi of the new home, from the ones that asked to be suggested
    (Options › Suggest us to customers moving near us, off to start). Ask for a quote opens Book another move for that
    company. The hosted app asks the server (cust_near, with where the new home is from geocode); the claude.ai copy uses
@@ -5006,7 +5014,7 @@ function custNear(m){
   if(!(newHomeMiles(j,S)>nearAway(S)))return [];
   var home=townOf(j.d.to);if(!home)return [];
   var cat=(S.catalog||[]).map(function(i){return {id:i.id,name:i.name,cat:i.cat}});
-  return DESK_SAMPLES.map(function(x){var g=townOf(x.addr);return g?{org:x.id,name:x.name,phone:'',miles:Math.max(1,Math.round(geoMiles(home,g))),sample:true,catalog:cat}:null})
+  return DESK_SAMPLES.map(function(x){var g=townOf(x.addr);return g?{org:x.id,name:x.name,phone:'',miles:Math.max(1,Math.round(geoMiles(home,g))),town:townPart(x.addr),sample:true,catalog:cat}:null})
     .filter(function(x){return x&&x.miles<=NEAR_MI}).sort(function(a,b){return a.miles-b.miles}).slice(0,3);
 }
 function custNearAsk(m,k){
@@ -5031,8 +5039,130 @@ function csAgainStart(m,co){
   csOpen('again',m,{co:co||null,f:{from:m.d.to||'',to:'',d1:'',d2:'',items:{},note:'',name:me.name||m.d.name||'',phone:me.phone||m.d.phone||''},sent:false});
 }
 function csAgainN(f){return Object.keys(f.items).reduce(function(a,k){return a+(f.items[k]||0)},0)}
+/* ---------- Find another mover (Richie, Dec 16: "During the box a new move process should have a option to search new
+   companies"). Book another move starts with Your mover: the company from before (or the mover picked near the new
+   home), and Find another mover: MoveCrew movers within 60 mi of the pickup, nearest first, or a search by name or town,
+   from the companies that asked to be listed (Options › Suggest us to customers moving near us). The request goes to
+   the one they choose, and what they picked to move carries over by name. It's there when their company shows
+   customers other movers (Options › Show customers other MoveCrew movers). The hosted app asks the server
+   (cust_movers); the claude.ai copy searches its sample companies, and a request to one is only pretended. */
+function csFindOn(m){
+  if(!m)return false;
+  if(custLive()){var co=(window.tallyCust.cos||[]).filter(function(c){return c&&c.org===m.org})[0];return !!(co&&co.others===true)}
+  return opt('suggestOthers');
+}
+var csFindT=0;
+function csFindPlace(m,c){return String((c.f&&c.f.from)||m.d.to||'').trim()}
+function csFindSort(a,b){var x=a.miles==null?1e9:a.miles,y=b.miles==null?1e9:b.miles;return x-y||String(a.name).localeCompare(String(b.name))}
+function csFindRun(m,c){
+  var seq=c.fseq=(c.fseq||0)+1,words=String(c.fq||'').toLowerCase().replace(/\s+/g,' ').trim().slice(0,60),addr=csFindPlace(m,c);
+  c.fwhy='';
+  if(!custLive()){
+    var at=townOf(addr),cat=(state.settings.catalog||[]).map(function(i){return {id:i.id,name:i.name,cat:i.cat}});
+    c.fl=DESK_SAMPLES.map(function(x){
+      var g=townOf(x.addr),mi=at&&g?Math.max(1,Math.round(geoMiles(at,g))):null;
+      var hit=words?(x.name.toLowerCase().indexOf(words)>=0||x.addr.toLowerCase().indexOf(words)>=0):(mi!==null&&mi<=NEAR_MI);
+      return hit?{org:x.id,name:x.name,phone:'',miles:mi,town:townPart(x.addr),sample:true,catalog:cat}:null;
+    }).filter(Boolean).sort(csFindSort).slice(0,10);
+    csFindDraw(m,c);return;
+  }
+  c.fl=null;csFindDraw(m,c);
+  var C=window.tallyCust,mine=function(){return ui.cs===c&&c.fseq===seq};
+  (addr?geocode(addr).then(function(g){return g},function(){return null}):Promise.resolve(null)).then(function(g){
+    return C.act('movers',m.org,m.id,Object.assign({q:words},g?{lat:g.lat,lon:g.lon}:{}));
+  }).then(function(r){if(!mine())return;c.fl=r&&r.ok?(r.movers||[]).sort(csFindSort):[];c.fwhy=r&&!r.ok?String(r.message||''):'';csFindDraw(m,c)},
+    function(){if(!mine())return;c.fl=[];c.fwhy='Could not reach the server. Check your connection.';csFindDraw(m,c)});
+}
+function csFindListHtml(m,c){
+  var L=c.fl,cur=c.co&&c.co.org;
+  if(!L)return '<p class="hint">Looking for movers…</p>';
+  var mine=c.co?'<div class="nearco"><div class="grow"><b>'+esc(m.company||'Your mover')+'</b><small>Your mover from before</small></div><button class="btn sm" data-act="cs:pick" data-org="">Choose</button></div>':'';
+  var rows=L.map(function(x){
+    var sub=[x.miles!=null?'About '+x.miles+' mi away':'',x.town||''].filter(Boolean).join(' · ');
+    return '<div class="nearco"><div class="grow"><b>'+esc(x.name)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+
+      (cur===x.org?'<span class="pill">Chosen</span>':'<button class="btn sm primary" data-act="cs:pick" data-org="'+esc(x.org)+'">Choose</button>')+'</div>';
+  }).join('');
+  var q=String(c.fq||'').trim();
+  var none=L.length?'':'<p class="hint">'+esc(c.fwhy||(q?'No MoveCrew movers match “'+q+'”. Try a mover’s name or a town.':'No MoveCrew movers near there yet. Search for one by name or town.'))+'</p>';
+  return mine+rows+none;
+}
+function csFindDraw(m,c){var el=$('#csaFindList');if(el&&ui.cs===c&&c.find)el.innerHTML=csFindListHtml(m,c)}
+function csFindHtml(m,c){
+  var town=townPart(csFindPlace(m,c));
+  return '<h3 class="cm-h3">Find another mover</h3>'+
+    '<p class="hint" style="margin:0 0 6px">'+(town?'MoveCrew movers near your pickup in '+esc(town)+', nearest first. Or search for one by name or town.':'Search MoveCrew movers by name or town.')+'</p>'+
+    '<label class="f"><span>Search movers</span><input id="csaFindQ" type="search" placeholder="A mover’s name or a town" autocomplete="off" value="'+esc(c.fq||'')+'"></label>'+
+    '<section class="card csfind" id="csaFindList" aria-live="polite">'+csFindListHtml(m,c)+'</section>'+
+    '<button class="btn bigbtn" data-act="cs:findx">Back</button>';
+}
+/* ---------- copy the last move's inventory (Richie, Dec 16: "During the book a new move process it should ask them if
+   they want to copy their last inventory and then right after that should ask if they need to edit the inventory . This
+   makes it easier on customer to do inventory"). When the move they book again from had an inventory, What's moving
+   asks Copy your last move's inventory? first: Yes copies it (by name, onto the mover's own list; what isn't on the
+   list is named, for the note), then asks Need to change anything?: No, it's right keeps it (with Edit), Yes, edit it
+   opens the rooms with the counts in. No, start fresh opens the rooms empty. */
+function csLastInv(m,cat){
+  var byName={},items={},miss=[],n=0;
+  cat.forEach(function(i){byName[String(i.name).toLowerCase()]=i.id});
+  (m.items||[]).forEach(function(it){
+    var q=Math.floor(num(it&&it.qty)),nm=String((it&&it.name)||'').trim();if(!(q>0)||!nm)return;
+    var id=byName[nm.toLowerCase()];
+    if(id){var was=items[id]||0;items[id]=Math.min(99,was+q);n+=items[id]-was}else if(miss.indexOf(nm)<0)miss.push(nm);
+  });
+  return {items:items,n:n,miss:miss};
+}
+function csInvLines(cat,items){return cat.filter(function(i){return items[i.id]>0}).map(function(i){return items[i.id]+' × '+i.name})}
+function csInvAsk(m,c){return c.inv===undefined&&!csAgainN(c.f)&&csLastInv(m,csCat(m,c)).n>0}
+function csInvHtml(m,c,cat,editor){
+  var f=c.f;
+  if(csInvAsk(m,c)){
+    var last=csLastInv(m,cat),L=csInvLines(cat,last.items);
+    return '<section class="card csinv"><div class="csinvq">Copy your last move’s inventory?</div>'+
+      '<p class="hint">Last time: '+esc(L.slice(0,6).join(', '))+(L.length>6?' and '+(L.length-6)+' more':'')+'. '+last.n+' item'+(last.n===1?'':'s')+' in all.</p>'+
+      '<div class="row"><button class="btn primary grow" data-act="cs:invcopy">Yes, copy it</button><button class="btn grow" data-act="cs:invfresh">No, start fresh</button></div></section>';
+  }
+  if(c.inv==='copied'&&c.invEdit!==true){
+    var N=csAgainN(f),list='<ul class="csinvlist">'+csInvLines(cat,f.items).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
+    var miss=c.invMiss&&c.invMiss.length?'<p class="hint">Not on '+esc((c.co&&c.co.name)||m.company||'their')+'’s list, so not copied: '+esc(c.invMiss.join(', '))+'. Put '+(c.invMiss.length===1?'it':'them')+' in the note below.</p>':'';
+    if(c.invEdit===undefined)return '<section class="card csinv"><div class="csinvq">Need to change anything?</div>'+
+      '<p class="hint">Copied from your last move: '+N+' item'+(N===1?'':'s')+'. Add what’s new, or take off what isn’t moving.</p>'+list+miss+
+      '<div class="row"><button class="btn primary grow" data-act="cs:invok">No, it’s right</button><button class="btn grow" data-act="cs:invedit">Yes, edit it</button></div></section>';
+    return '<section class="card csinv"><div class="row"><div class="csinvq grow">From your last move</div><button class="btn sm" data-act="cs:invedit">Edit</button></div>'+list+miss+'</section>';
+  }
+  return editor;
+}
+function csInvAnswer(m,a){
+  var c=ui.cs;if(!c||c.kind!=='again'||c.sent||c.busy)return;
+  if(a==='copy'){var last=csLastInv(m,csCat(m,c));c.f.items=last.items;c.invMiss=last.miss;c.inv='copied';c.invEdit=undefined;c.dropped=0}
+  else if(a==='fresh'){c.inv='fresh';c.f.items={};c.invMiss=[]}
+  else if(a==='ok')c.invEdit=false;
+  else if(a==='edit'){c.inv=c.inv||'fresh';c.invEdit=true}
+  renderCs();
+}
+// Your mover, at the top of Book another move
+function csMoverHtml(m,c){
+  if(!csFindOn(m))return '';
+  var co=c.co,sub=co?[co.miles!=null?'About '+co.miles+' mi away':'',co.town||''].filter(Boolean).join(' · '):'Your mover from before';
+  return '<h3 class="cm-h3">Your mover</h3><section class="card csmover"><div class="nearco"><div class="grow"><b>'+esc(co?co.name:(m.company||'Your mover'))+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+
+    '<button class="btn sm" data-act="cs:find">'+(co?'Change':'Find another mover')+'</button></div></section>';
+}
+function csFindOpen(m){var c=ui.cs;if(!c||c.kind!=='again'||c.sent||c.busy)return;c.find=true;c.fq='';csFindRun(m,c);renderCs()}
+// they chose a mover (org '' = back to the one from before): what they picked to move carries over by name
+function csPick(m,org){
+  var c=ui.cs;if(!c||c.kind!=='again'||c.sent||c.busy)return;
+  var nco=null;
+  if(org){nco=(c.fl||[]).filter(function(x){return x.org===org})[0];if(!nco)return;nco=Object.assign({},nco,{via:'search'})}
+  var oldCat=csCat(m,c),newCat=nco?(nco.catalog||[]):custCatalog(m),byName={},items={},drop=0;
+  newCat.forEach(function(i){byName[String(i.name).toLowerCase()]=i.id});
+  Object.keys(c.f.items).forEach(function(id){
+    var it=oldCat.filter(function(i){return i.id===id})[0],nid=it?byName[String(it.name).toLowerCase()]:null;
+    if(nid)items[nid]=Math.min(99,(items[nid]||0)+(c.f.items[id]||0));else drop++;
+  });
+  c.f.items=items;c.dropped=drop;c.co=nco;c.find=false;renderCs();
+}
 function csAgainHtml(m,c){
   var f=c.f,cat=csCat(m,c),n=csAgainN(f),co=esc((c.co&&c.co.name)||m.company||'your mover'),t=todayISO();
+  if(c.find&&!c.sent)return csFindHtml(m,c);
   if(c.sent)return '<div class="cm-thanks"><p class="big">Sent!</p><p class="hint">'+co+' has your move request: '+esc(reqRange({from:f.d1,to:f.d2}))+', '+n+' item'+(n===1?'':'s')+'. They’ll call or text you at '+esc(fmtPhone(f.phone))+' to set the day and the price.</p><button class="btn primary bigbtn" data-act="cs:close">Done</button></div>';
   var rooms=custCats(cat).map(function(cn,gi){
     var its=cat.filter(function(i){return i.cat===cn}),rn=its.reduce(function(a,i){return a+(f.items[i.id]||0)},0),k='csr:'+gi;
@@ -5040,12 +5170,13 @@ function csAgainHtml(m,c){
       its.map(function(it){var v=f.items[it.id]||0;
         return '<div class="item" data-name="'+esc(String(it.name).toLowerCase())+'" data-g="'+gi+'"><div><b>'+esc(it.name)+'</b></div><div class="stepper"><button class="btn sm" data-act="cs:itdec" data-id="'+esc(it.id)+'" aria-label="One less '+esc(it.name)+'">−</button><output id="csi_'+esc(it.id)+'">'+v+'</output><button class="btn sm" data-act="cs:itinc" data-id="'+esc(it.id)+'" aria-label="One more '+esc(it.name)+'">+</button></div></div>'}).join('')+'</details>';
   }).join('');
-  return '<p class="hint" style="margin:0 0 4px">Tell '+co+' about your next move. They’ll call or text you to set the day and the price.</p>'+
+  return '<p class="hint" style="margin:0 0 4px">Tell '+co+' about your next move. They’ll call or text you to set the day and the price.</p>'+csMoverHtml(m,c)+
     '<h3 class="cm-h3">Where</h3><div class="grid2 stack">'+fld('Pickup address','<input id="csaFrom" autocomplete="street-address" value="'+esc(f.from)+'">','span2')+fld('Drop-off address','<input id="csaTo" value="'+esc(f.to)+'">','span2')+'</div>'+
     '<h3 class="cm-h3">When</h3><p class="hint" style="margin:0 0 6px">The days you can move: any day from the first to the last works for you.</p><div class="grid2">'+
       fld('First day','<input id="csaD1" type="date" min="'+t+'" value="'+esc(f.d1)+'">')+fld('Last day','<input id="csaD2" type="date" min="'+esc(f.d1||t)+'" value="'+esc(f.d2)+'">')+'</div>'+
-    '<h3 class="cm-h3">What’s moving <small id="csaN" class="cm-n">'+(n?n+' item'+(n===1?'':'s'):'')+'</small></h3><p class="hint" style="margin:0 0 6px">Go room by room and tap + for each thing that’s moving.</p>'+
-    '<label class="f"><span>Find an item</span><input id="csaSearch" type="search" placeholder="Sofa, bed, boxes" autocomplete="off"></label><section class="card rqrooms" style="margin-top:8px">'+rooms+'</section>'+
+    '<h3 class="cm-h3">What’s moving <small id="csaN" class="cm-n">'+(n?n+' item'+(n===1?'':'s'):'')+'</small></h3>'+
+    (c.dropped?'<p class="note">'+co+' doesn’t list '+(c.dropped===1?'one of the things':c.dropped+' of the things')+' you picked. Find '+(c.dropped===1?'it':'them')+' again below, or pick what’s closest.</p>':'')+csInvHtml(m,c,cat,'<p class="hint" style="margin:0 0 6px">Go room by room and tap + for each thing that’s moving.</p>'+
+    '<label class="f"><span>Find an item</span><input id="csaSearch" type="search" placeholder="Sofa, bed, boxes" autocomplete="off"></label><section class="card rqrooms" style="margin-top:8px">'+rooms+'</section>')+
     fld('Anything else they should know? (optional)','<textarea id="csaNote" maxlength="600" placeholder="Stairs or an elevator, a piano, things to pack…">'+esc(f.note)+'</textarea>')+
     '<h3 class="cm-h3">How they reach you</h3><div class="grid2 stack">'+fld('Name','<input id="csaName" autocomplete="name" value="'+esc(f.name)+'">','span2')+fld('Phone','<input id="csaPhone" type="tel" inputmode="tel" autocomplete="tel" value="'+esc(f.phone)+'">','span2')+'</div>'+
     '<button class="btn primary bigbtn" data-act="cs:againgo" data-k="'+esc(custKeyOf(m))+'"'+(c.busy?' disabled':'')+'>'+(c.busy?'Sending…':'Send to '+co)+'</button><p class="hint" id="csErr" role="alert"></p>';
@@ -5083,9 +5214,11 @@ function csAgainWhy(f){
 function csAgainGo(m){
   var c=ui.cs;if(!c||c.kind!=='again'||c.busy||c.sent)return;var f=c.f;
   f.d2=f.d2||f.d1;
-  var why=csAgainWhy(f);if(why)return csFail(why);
+  var why=csAgainWhy(f);
+  if(why==='Tap + on at least one thing that’s moving.'&&csInvAsk(m,c))why='Copy your last move’s inventory, or start fresh.';
+  if(why)return csFail(why);
   var body={from:String(f.from).trim(),to:String(f.to).trim(),d1:f.d1,d2:f.d2,items:clone(f.items),note:String(f.note||'').trim().slice(0,600),name:String(f.name).trim(),phone:String(f.phone).trim()};
-  if(c.co&&!c.co.sample)body.to_org=c.co.org;   // a mover suggested near the new home (batch 25)
+  if(c.co&&!c.co.sample){body.to_org=c.co.org;body.via=c.co.via==='search'?'search':'near'}   // a mover near the new home (batch 25) or found (batch 26)
   if(custLive()){
     c.busy=true;renderCs();
     custAct('request',m,body).then(function(r){
@@ -5275,7 +5408,11 @@ document.addEventListener('click',function(e){
     case 'cs:revlink':if(m)custReviewed(m,'went');clearInterval(csTimer);csTimer=null;setTimeout(function(){if(ui.cs&&ui.cs.kind==='thanks')csClose();else render()},300);break;   // the link opens the page itself
     case 'cs:prof':csProfSave();break;
     case 'cs:again':if(m)csAgainStart(m);break;
-    case 'cs:nearq':if(m){var nq=custNear(m).filter(function(x){return x.org===t.dataset.org})[0];if(nq)csAgainStart(m,nq)}break;
+    case 'cs:nearq':if(m){var nq=custNear(m).filter(function(x){return x.org===t.dataset.org})[0];if(nq)csAgainStart(m,Object.assign({via:'near'},nq))}break;
+    case 'cs:find':if(m)csFindOpen(m);break;
+    case 'cs:findx':if(ui.cs&&ui.cs.kind==='again'){ui.cs.find=false;renderCs()}break;
+    case 'cs:pick':if(m)csPick(m,t.dataset.org||'');break;
+    case 'cs:invcopy':case 'cs:invfresh':case 'cs:invok':case 'cs:invedit':if(m)csInvAnswer(m,a.slice(6));break;
     case 'cs:itinc':case 'cs:itdec':if(m)csAgainStep(m,t.dataset.id,a==='cs:itinc'?1:-1);break;
     case 'cs:againgo':if(m)csAgainGo(m);break;
     case 'cs:install':{var ip=window.__tallyInstall;if(!ip)break;window.__tallyInstall=null;try{ip.prompt();(ip.userChoice||Promise.resolve()).then(function(){renderTab()},function(){renderTab()})}catch(x){renderTab()}break}
@@ -5296,6 +5433,11 @@ var CSA_FIELDS={csaFrom:'from',csaTo:'to',csaD1:'d1',csaD2:'d2',csaNote:'note',c
 document.addEventListener('input',function(e){
   var t=e.target;if(!t||!ui.cs||ui.cs.kind!=='again')return;
   if(t.id==='csaSearch'){csAgainFilter(t.value);return}
+  if(t.id==='csaFindQ'){
+    var fc=ui.cs,fm=custFind(fc.key);fc.fq=t.value;clearTimeout(csFindT);if(!fm||!fc.find)return;
+    if(!custLive()){csFindRun(fm,fc);return}
+    csFindT=setTimeout(function(){if(ui.cs===fc&&fc.find)csFindRun(fm,fc)},400);return;
+  }
   var k=CSA_FIELDS[t.id];if(!k)return;ui.cs.f[k]=t.value;
   if(k==='d1'){var d2=$('#csaD2');if(d2){d2.min=t.value||todayISO();if(ui.cs.f.d2&&t.value&&ui.cs.f.d2<t.value){ui.cs.f.d2=t.value;d2.value=t.value}}}
 });
@@ -8234,7 +8376,7 @@ function webDocHtml(k,co,line){
     h('Texts')+pp('If you said yes to texts, we text you about your quote, your move day and your bill from our company number (see our <a href="?terms='+esc(window.webDocOrg||'')+'">texting terms</a>). Reply STOP to stop. No mobile information is shared with third parties or affiliates for marketing or promotional purposes. Your yes to texts and the number you gave are not shared with anyone.')+
     h('Who else sees it')+pp('Only the services that run our business: our moving software (MoveCrew, hosted on Supabase), our texts and calls (Twilio), our emails, and card payments (Stripe or Square), and only to do that. We don’t sell your information.')+
     h('A thumbs up from our crew')+pp('After your move, our crew may give you a thumbs up. Other moving companies that use MoveCrew can see how many thumbs up a customer has had, but not who gave them or anything else about your move. There’s no thumbs down.')+
-    h('Movers near a new home')+pp('If you move far from us, the MoveCrew app may show you a few moving companies near your new home that asked to be listed. They hear from you only if you ask one of them for a quote.')+
+    h('Other MoveCrew movers')+pp('If you move far from us, the MoveCrew app may show you a few moving companies near your new home, and when you book another move you can search for another mover. Only companies that asked to be listed appear. They hear from you only if you ask one of them for a quote: then they get your request, with your name, phone, email and the details of the move.')+
     h('How long we keep it')+pp('As long as we need it for your move, our records and the law.')+
     h('Your choices')+pp('To see, fix or delete what we have about you, '+call+'.')+upd+'</div>';
 }

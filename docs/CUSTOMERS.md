@@ -113,7 +113,7 @@ Richie, planning the customer ad: "That app suggest a new company in the area of
 companies: only the ones that opt in.
 
 - On a finished move (as **Your move was done by** shows), when the new home is farther from the company's shop than
-  Options › **Show customers movers near their new home** says (25 miles to start; the quote's drive back to the shop,
+  Options › **Show customers other MoveCrew movers** says (25 miles to start; the quote's drive back to the shop,
   else a straight line from the shop's place, else the move's miles), the customer app shows **Movers near your new
   home**: "Moving again from Dripping Springs?", up to three MoveCrew companies within 60 miles of the new home, nearest
   first, each with about how far it is, **Call** (its company line, else its owner's phone) and **Ask for a quote**.
@@ -144,6 +144,43 @@ then: a thumbs up only, no thumbs down, and customers don't see it.
 - Customers never see it (their copy of a move doesn't carry it). The company's privacy page says so: other MoveCrew
   movers can see how many thumbs up a customer has had, not who gave them; and that movers near a new home may be shown.
 - Options › **Thumbs up for good customers** (on to start).
+
+## Find another mover (Dec 16)
+
+Richie: "During the box a new move process should have a option to search new companies".
+
+- Book another move starts with **Your mover**: the company from before ("Your mover from before"), or the mover they
+  asked from Movers near your new home, with **Find another mover** (or **Change**).
+- Find another mover lists the MoveCrew movers within 60 miles of the pickup, nearest first ("MoveCrew movers near your
+  pickup in Dripping Springs"), each with about how far it is and its town, and **Choose**. The search box finds movers
+  by name or town (a name anywhere, nearest first). Only companies that asked to be listed (Options › **Suggest us to
+  customers moving near us**), never their own company; test companies only for a test company's customers; ten at most.
+  With another mover chosen, the mover from before is first in the list, to go back.
+- Choosing a mover switches the request to it: its own item list, and what they picked carries over by name (what it
+  doesn't list is called out: "Hill Country Movers doesn't list one of the things you picked"). The lead there says
+  "Move request from MoveCrew's customer app (they found you in a search)", and its office is texted "… found you in
+  MoveCrew's customer app and asked for a move …".
+- It's there when their company has Options › **Show customers other MoveCrew movers** on (the switch also covers the
+  movers near a new home; on to start). The hosted app asks the server (`cust_movers`, with where the pickup is from the
+  map lookup and the words); `cust_list` tells the app whether the company has it on (`others`). The claude.ai copy
+  searches its sample companies, and a request to one is only pretended.
+- The privacy page's **Other MoveCrew movers** says so, and what a mover gets when asked for a quote.
+
+## Copy the last move's inventory (Dec 16)
+
+Richie: "During the book a new move process it should ask them if they want to copy their last inventory and then right
+after that should ask if they need to edit the inventory . This makes it easier on customer to do inventory".
+
+- When the move they book again from had an inventory, **What's moving** asks first: **Copy your last move's
+  inventory?** ("Last time: 1 × Sofa (3-seat), … 14 items in all."), **Yes, copy it** or **No, start fresh**.
+- Copied (by name, onto the mover's own list; what isn't on it is named, to put in the note), it asks right after:
+  **Need to change anything?** with the list. **No, it's right** keeps it (**From your last move**, with **Edit**);
+  **Yes, edit it** opens the rooms with the counts in. Start fresh opens the rooms empty.
+- Send before answering says "Copy your last move's inventory, or start fresh." A last move with no inventory: no
+  question, just the rooms.
+- Tests: `tests/ui/lastinv.js` and `tests/ui/findmover.js` (both editions; findmover's hosted part only with the
+  supabase build), `tests/function/cust.ts` (cust_movers, a request via a search), and the Book another move parts of
+  `cust.js`, `cust-hosted.js`, `iphone.js`, `thumbs.js`.
 
 ## Not built yet
 
