@@ -100,11 +100,11 @@ const db0 = () => ({ docs: [], access_requests: [], comm_log: [], comm_lines: []
   click('#cust [data-act="cs:invcopy"]'); await sleep(5);
   ok(/Need to change anything\?/.test(sheet()) && /1 × Sofa \(3-seat\)/.test(sheet()), 'copied: need to change anything?');
   click('#cust [data-act="cs:invedit"]'); await sleep(5);
-  ok($$('#cust .rqrooms .grp').length === 3 && $('#csi_sofa3').textContent === '1', 'Yes, edit it: Ace Moving’s own items (from the server), the sofa already in');
+  ok($$('#cust .rqrooms .grp').length === 5 && $('#csi_sofa3').textContent === '1' && /^Master bedroom/.test($$('#cust .rqrooms .grp')[1].querySelector('summary').textContent), 'Yes, edit it: Ace Moving’s own items (from the server), each bedroom its own room, the sofa already in');
   click('[data-act="cs:itinc"][data-id="bedq"]'); click('[data-act="cs:itinc"][data-id="bedq"]');
   click('[data-act="cs:againgo"]'); await sleep(150);
   const rqc = S.calls.find((c) => c.action === 'cust_request');
-  ok(rqc && rqc.org === ORG && rqc.jobId === 'd1' && rqc.from === '77 Ridge Rd' && rqc.to === '12 Lake Dr' && rqc.d1 === later && rqc.d2 === later && rqc.items.bedq === 2 && rqc.items.sofa3 === 1 && rqc.name === 'Priya Nair' && rqc.phone === '512-555-0142',
+  ok(rqc && rqc.org === ORG && rqc.jobId === 'd1' && rqc.from === '77 Ridge Rd' && rqc.to === '12 Lake Dr' && rqc.d1 === later && rqc.d2 === later && rqc.items.bedq === 2 && rqc.items.sofa3 === 1 && JSON.stringify(rqc.beds) === '[{"bedq":2}]' && rqc.name === 'Priya Nair' && rqc.phone === '512-555-0142',
     'sent to the server: from her move with Ace Moving, the addresses, the day (one day: first and last the same), what’s moving, her name and phone');
   ok(/Sent!/.test(sheet()) && T.custMoves().some((m) => m.id === 'r1' && T.custStage(m) === 'request'), 'Sent, and her moves read again: the request is there');
   click('#cust .sheet-head [data-act="cs:close"]'); await sleep(10);

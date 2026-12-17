@@ -156,15 +156,15 @@ const PRICE_KEYS = ['rates', 'minHours', 'prod', 'mph', 'shopAddress', 'shopTrav
   ok(!$('#rq').hidden && /Priya Nair/.test($('#rq .flow-head').textContent) && /Room by room/.test($('#rq .flow-head').textContent) && document_lock(), L('opens over the screen: the customer’s name, “Room by room”'));
   function document_lock() { return w.document.body.classList.contains('lock'); }
   const rooms = $$('#rq .rqrooms details.grp');
-  ok(rooms.length === 7 && rooms.map((g) => g.querySelector('summary span').firstChild.textContent.trim()).join('|') === 'Living room|Bedroom|Dining|Kitchen & laundry|Office|Boxes|Specialty', L('the rooms, in order: ' + rooms.map((g) => g.querySelector('summary span').firstChild.textContent.trim()).join(', ')));
-  ok(rooms.filter((g) => g.open).length === 6 && !rooms[4].open && /^9 items$/.test(rooms[0].querySelector('.rqn').textContent) && rooms[4].querySelector('.rqn').textContent === '', L('rooms with something on the quote start open, with their count (Office has nothing, so it’s shut)'));
+  ok(rooms.length === 9 && rooms.map((g) => g.querySelector('summary span').firstChild.textContent.trim()).join('|') === 'Living room|Master bedroom|Bedroom 2|Bedroom 3|Dining|Kitchen & laundry|Office|Boxes|Specialty', L('the rooms, in order: ' + rooms.map((g) => g.querySelector('summary span').firstChild.textContent.trim()).join(', ')));
+  ok(rooms.filter((g) => g.open).length === 6 && !rooms[2].open && !rooms[3].open && !rooms[6].open && /^9 items$/.test(rooms[0].querySelector('.rqn').textContent) && rooms[6].querySelector('.rqn').textContent === '', L('rooms with something on the quote start open, with their count (Office has nothing, so it’s shut)'));
   ok(foot() === 'Quote was ' + money(P.quote.total) + ' | ' + money(P.quote.total) + ' | no change | Check it', L('the bar at the bottom: ' + foot()));
   await tap('#rq [data-act="rq:inc"][data-id="sofa3"]');
   await tap('#rq [data-act="rq:inc"][data-id="piano"]');
   await tap('#rq [data-act="rq:dec"][data-id="boxm"]'); await tap('#rq [data-act="rq:dec"][data-id="boxm"]');
   const exp1 = (() => { const dr = { items: Object.assign({}, P.d.items), flights: 0, pack: !!P.d.pack }; dr.items.sofa3 = 2; dr.items.piano = 1; dr.items.boxm -= 2; return T.rqBuild(P, dr); })();
   ok($('#rq_sofa3').textContent === '2' && $('#rqw_sofa3').textContent === ' · was 1' && $('#rq_piano').textContent === '1' && $('#rqw_piano').textContent === ' · was 0' && $('#rqw_loveseat').textContent === '', L('each change shows its count and what it was'));
-  ok(rooms[0].querySelector('.rqn').textContent === '10 items' && rooms[6].querySelector('.rqn').textContent === '4 items', L('the room counts follow (' + rooms.map((g) => g.querySelector('.rqn').textContent).join(', ') + ')'));
+  ok(rooms[0].querySelector('.rqn').textContent === '10 items' && rooms[8].querySelector('.rqn').textContent === '4 items', L('the room counts follow (' + rooms.map((g) => g.querySelector('.rqn').textContent).join(', ') + ')'));
   const d1 = Math.round((exp1.q.total - P.quote.total) * 100) / 100;
   ok(foot() === 'Quote was ' + money(P.quote.total) + ' | ' + money(exp1.q.total) + ' | +' + money(d1) + ' | Check it' && $('#rqDiff').classList.contains('money-due'), L('the new price as you go: ' + foot()));
   // the search

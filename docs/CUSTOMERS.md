@@ -178,6 +178,10 @@ after that should ask if they need to edit the inventory . This makes it easier 
   **Yes, edit it** opens the rooms with the counts in. Start fresh opens the rooms empty.
 - Send before answering says "Copy your last move's inventory, or start fresh." A last move with no inventory: no
   question, just the rooms.
+- Each bedroom is its own room (Dec 16, see [PRICING.md](PRICING.md#each-bedroom-its-own-room-dec-16)): Book another
+  move lists Master bedroom, Bedroom 2 and Bedroom 3 with **+ Add a bedroom**; a copied move that was split brings its
+  bedrooms ("Last time: … Master bedroom: 1 × Queen bed. Bedroom 2: 1 × Dresser."), and one that wasn't puts its
+  Bedroom things in the Master bedroom. The customer app's What's moving reads a split move room by room.
 - Tests: `tests/ui/lastinv.js` and `tests/ui/findmover.js` (both editions; findmover's hosted part only with the
   supabase build), `tests/function/cust.ts` (cust_movers, a request via a search), and the Book another move parts of
   `cust.js`, `cust-hosted.js`, `iphone.js`, `thumbs.js`.

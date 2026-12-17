@@ -169,7 +169,7 @@ const L = (m) => label + ': ' + m;
   click('[data-act="cs:againgo"]'); await sleep(5);
   ok(err() === 'Tap + on at least one thing that’s moving.', L('then something that’s moving'));
   click('[data-act="cs:itinc"][data-id="sofa3"]'); click('[data-act="cs:itinc"][data-id="bedq"]'); click('[data-act="cs:itinc"][data-id="bedq"]'); click('[data-act="cs:itdec"][data-id="sofa3"]'); click('[data-act="cs:itinc"][data-id="sofa3"]'); await sleep(5);
-  ok($('#csi_bedq').textContent === '2' && $('#csi_sofa3').textContent === '1' && /3 items/.test($('#csaN').textContent), L('+ and −: the counts change where they are (' + $('#csaN').textContent + ')'));
+  ok($('#csi_bedq_b0').textContent === '2' && $('#csi_sofa3').textContent === '1' && /3 items/.test($('#csaN').textContent), L('+ and −: the counts change where they are (' + $('#csaN').textContent + ')'));
   const sr = $('#csaSearch'); sr.value = 'piano'; sr.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(5);
   ok($$('#cust .rqrooms .item').filter((x) => !x.hidden).length === 1 && $$('#cust .rqrooms .grp').filter((g) => !g.hidden).length === 1, L('Find an item: piano'));
   sr.value = ''; sr.dispatchEvent(new w.Event('input', { bubbles: true }));

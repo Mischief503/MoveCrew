@@ -26,10 +26,15 @@ const isoIn = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return 
   const again = async () => { click('#view .cm-by [data-act="cs:again"]'); await sleep(20); };
   const close = async () => { click('#cust .sheet-head [data-act="cs:close"]'); await sleep(10); };
   const idOf = (name) => S().catalog.find((i) => i.name === name).id;
+  const bedCountOf = (b) => Object.keys(b || {}).reduce((a, k) => a + b[k], 0);
   st().ui.role = 'owner'; st().ui.who = 'Owner'; T.render();
   const mt = st().jobs.find((j) => j.d.name === 'Marcus Tull');
   const lines = (mt.items || []).map((i) => i.qty + ' × ' + i.name);
   const total = (mt.items || []).reduce((a, i) => a + i.qty, 0);
+  // copied, the Bedroom things go in the Master bedroom (batch 27: each bedroom its own room)
+  const bedNames = S().catalog.filter((i) => /^bedroom$/i.test(i.cat)).map((i) => i.name);
+  const inBed = (mt.items || []).filter((i) => bedNames.indexOf(i.name) >= 0);
+  const copied = (mt.items || []).filter((i) => bedNames.indexOf(i.name) < 0).map((i) => i.qty + ' × ' + i.name).concat(inBed.length ? ['Master bedroom: ' + inBed.map((i) => i.qty + ' × ' + i.name).join(', ')] : []);
 
   /* ---------- the first question: copy it? ---------- */
   await preview('Marcus Tull');
@@ -45,12 +50,12 @@ const isoIn = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return 
   /* ---------- copied: the second question, right after ---------- */
   click('#cust [data-act="cs:invcopy"]'); await sleep(10);
   const q2 = $('#cust .csinv');
-  ok(q2 && /^Need to change anything\?/.test(txt(q2)) && /Copied from your last move: /.test(txt(q2)) && $$('#cust .csinvlist li').map(txt).join(' | ') === lines.join(' | ') &&
+  ok(q2 && /^Need to change anything\?/.test(txt(q2)) && /Copied from your last move: /.test(txt(q2)) && $$('#cust .csinvlist li').map(txt).join(' | ') === copied.join(' | ') &&
     !!$('#cust [data-act="cs:invok"]') && !!$('#cust [data-act="cs:invedit"]') && txt($('#csaN')) === total + ' items',
-    L('Yes, copy it: right after, Need to change anything? (No, it’s right · Yes, edit it), with the list: ' + total + ' items'));
+    L('Yes, copy it: right after, Need to change anything? (No, it’s right · Yes, edit it), with the list, its Bedroom things in the Master bedroom: ' + copied.join(' | ')));
   ok($('#csaTo').value === '8 Elm St, Kyle, TX' && $('#csaD1').value === isoIn(12), L('what they typed is still there'));
   click('#cust [data-act="cs:invok"]'); await sleep(10);
-  ok(/^From your last move/.test(txt($('#cust .csinv'))) && txt($('#cust .csinv [data-act="cs:invedit"]')) === 'Edit' && $$('#cust .csinvlist li').length === lines.length && !$('#cust .rqrooms'),
+  ok(/^From your last move/.test(txt($('#cust .csinv'))) && txt($('#cust .csinv [data-act="cs:invedit"]')) === 'Edit' && $$('#cust .csinvlist li').length === copied.length && !$('#cust .rqrooms'),
     L('No, it’s right: the list stays, with Edit'));
   click('#cust [data-act="cs:invedit"]'); await sleep(10);
   const box = idOf('Medium box'), sofa = idOf('Sofa (3-seat)');
@@ -62,7 +67,7 @@ const isoIn = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return 
   click('#cust [data-act="cs:againgo"]'); await sleep(20);
   const rq = st().jobs[st().jobs.length - 1];
   ok(/Sent!/.test(sheet()) && st().jobs.length === n0 + 1 && rq.status === 'lead' && rq.d.items[box] === mt.items.find((i) => i.name === 'Medium box').qty + 1 && !rq.d.items[sofa] &&
-    Object.keys(rq.d.items).length === lines.length - 1, L('sent: last move’s inventory, as they changed it'));
+    Object.keys(rq.d.items).length === lines.length - 1 && Array.isArray(rq.d.beds) && rq.d.beds.length === 1 && bedCountOf(rq.d.beds[0]) === inBed.reduce((a, i) => a + i.qty, 0), L('sent: last move’s inventory, as they changed it, the Bedroom things in the Master bedroom'));
   await close();
   await end();
   st().jobs = st().jobs.filter((j) => j !== rq);

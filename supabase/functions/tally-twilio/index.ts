@@ -3595,6 +3595,62 @@ function jobD(job: J): J {
   d.items = m;
   return d;
 }
+/* ---------- each bedroom its own room in the inventory (batch 27; Richie, Dec 16: "I would like the bedrooms to be
+   separate on the inventory . Like master bedroom , bedroom 2 , bedroom 3"). The job's d.items still prices the move;
+   d.beds splits Setup's Bedroom items by bedroom, the Master bedroom first (the app's bedsNorm). A request from the
+   customer app and a new quote on site bring theirs: only Bedroom items still in Setup, whole numbers, twelve bedrooms
+   at most. The customer's copy of a move reads it room by room. */
+export function isBedCat(c: unknown): boolean { return /^(master\s+)?bed\s?rooms?$/i.test(String(c || "").trim()); }
+export function bedsClean(raw: unknown, ok: (id: string) => boolean, max = 99): J[] {
+  if (!Array.isArray(raw)) return [];
+  const out: J[] = raw.slice(0, 12).map((b: unknown) => {
+    const o: J = {};
+    if (b && typeof b === "object" && !Array.isArray(b)) {
+      for (const [id, n] of Object.entries(b as J)) {
+        const q = Number(n);
+        if (ok(id) && Number.isInteger(q) && q >= 1 && q <= max) o[id] = q;
+      }
+    }
+    return o;
+  });
+  while (out.length > 1 && !Object.keys(out[out.length - 1]).length) out.pop();
+  return out.length > 1 || (out[0] && Object.keys(out[0]).length) ? out : [];
+}
+// the app's bedsNorm: the bedrooms made to add up to the items (more counted than split goes in the Master bedroom)
+export function bedsNormS(items: J, beds: unknown, ids: string[]): J[] {
+  const B: J[] = (Array.isArray(beds) ? beds : []).slice(0, 12).map((b: J) => { const o: J = {}; ids.forEach((id) => { const n = Math.floor(Number(b && b[id]) || 0); if (n > 0) o[id] = n; }); return o; });
+  if (!B.length) B.push({});
+  ids.forEach((id) => {
+    const want = Math.max(0, Math.floor(Number(items && items[id]) || 0));
+    let have = B.reduce((a, b) => a + (b[id] || 0), 0);
+    if (have < want) B[0][id] = (B[0][id] || 0) + (want - have);
+    for (let k = B.length - 1; k >= 0 && have > want; k--) {
+      const take = Math.min(B[k][id] || 0, have - want);
+      if (take) { B[k][id] -= take; if (!B[k][id]) delete B[k][id]; have -= take; }
+    }
+  });
+  return B;
+}
+// the bedrooms a request or a new quote brings, cleaned (bedsClean) and made to add up to its items (bedsNormS)
+export function bedsFor(items: J, raw: unknown, ids: string[], max = 99): J[] {
+  const set = new Set(ids), clean = bedsClean(raw, (id) => set.has(id) && Number(items[id]) > 0, max);
+  if (!clean.length) return [];
+  const B = bedsNormS(items, clean, ids);
+  while (B.length > 1 && !Object.keys(B[B.length - 1]).length) B.pop();
+  return B.length > 1 || Object.keys(B[0]).length ? B : [];
+}
+// a move's bedrooms for the customer's copy: [[{name, qty}], …], the Master bedroom first; none when it wasn't split
+export function custBeds(S: J, job: J): J[] {
+  const d = jobD(job);
+  if (!Array.isArray(d.beds) || !d.beds.length) return [];
+  const cat = priceSettings(S).catalog, names: J = {};
+  (Array.isArray(job.items) ? job.items : []).forEach((it: J) => { if (it && it.id) names[it.id] = String(it.name || ""); });
+  cat.forEach((it: J) => { if (it && it.id && !names[it.id]) names[it.id] = String(it.name || ""); });
+  const ids = cat.filter((it: J) => it && isBedCat(it.cat)).map((it: J) => String(it.id));
+  const B = bedsNormS(d.items, d.beds, ids).map((b) => Object.keys(b).filter((id) => names[id]).map((id) => ({ name: names[id], qty: b[id] })));
+  while (B.length && !B[B.length - 1].length) B.pop();
+  return B;
+}
 // the dish pack (batch 17, the app's isDish, dishMinOf, crewFor): packed in the minutes the company sets, which are in
 // a move's hours when the crew packs (Packing service) and count toward its movers
 const isDish = (it: J) => !!it && it.cat === "Boxes" && (it.id === "dishpack" || /dish\s*(pack|barrel)/i.test(String(it.name || "")));
@@ -3734,6 +3790,7 @@ export async function requote(org: string, me: J, jobId: string, b: J): Promise<
     if (typeof x.q !== "number" || !Number.isInteger(x.q) || x.q < 1 || x.q > 999) return no(400, "An item's count didn't come through. Make the new quote again.");
     items[x.id] = x.q;
   }
+  const beds = bedsFor(items, rd.beds, Object.keys(cat).filter((id) => isBedCat(cat[id].cat)), 999);   // the bedrooms (batch 27)
   const fl = rd.flights === "" || rd.flights == null ? 0 : Number(rd.flights);
   if (!Number.isInteger(fl) || fl < 0 || fl > 99) return no(400, "The stairs didn't come through. Make the new quote again.");
   const pack = rd.pack === true;
@@ -3772,7 +3829,8 @@ export async function requote(org: string, me: J, jobId: string, b: J): Promise<
     wasD: { items: Object.keys(jd.items).filter((k) => jd.items[k] > 0).sort().map((k) => ({ id: k, q: jd.items[k] })), flights: jd.flights || "", pack: !!jd.pack, hoursOverride: jd.hoursOverride || "" },
     now: nq.total, why: note, changes, sign: { name, img, ts: when(sig.ts) }, ok,
   }]).slice(-10);
-  const dNew = { items: itemsArr, flights: built.d.flights, pack, hoursOverride: built.d.hoursOverride };
+  const dNew: J = { items: itemsArr, flights: built.d.flights, pack, hoursOverride: built.d.hoursOverride };
+  if (Array.isArray(rd.beds)) dNew.beds = beds;
   const rec: J = {
     id, by, ts: when(rq.ts), was: numP(q0.total), d: dNew, quote: nq, items: built.items, note, changes,
     state: "done", sig: { name, ts: when(sig.ts), by: me.staff || by }, ok, no: null, seen: null, applied: now, refused: null, cancel: null,
@@ -4168,6 +4226,7 @@ export function custCopy(org: string, S: J, job: J, o: { company: string; phone:
       val: qt.val && typeof qt.val === "object" ? { kind: qt.val.kind === "full" ? "full" : "basic", declared: r2(qt.val.declared), ded: r2(qt.val.ded) } : null, total: r2(qt.total),
       nte: !qt.flat && qt.capNte !== false ? r2(qt.nte) : 0, deposit: r2(qt.deposit), crew: Number(qt.crew) || 0, hours: Number(qt.hours) || 0, trucks: qt.nTrucks === 0 ? 0 : Number(qt.nTrucks) || 1, flat: !!qt.flat, until: quoteUntilOf(job) },
     items: (Array.isArray(job.items) ? job.items : []).map((it: J) => ({ name: String((it && it.name) || ""), qty: Number(it && it.qty) || 0 })),
+    beds: custBeds(S, job),
     bill: { total: totalC / 100, paid: o.paidC / 100, due: dueC / 100, deposit: depC / 100, now: ldNowC(job, dueC, o.paidC) / 100 },
     // a long-distance move (batch 12): the window or the delivery day, the estimate, the weight
     ldInfo: custLd(S, job),
@@ -4255,6 +4314,8 @@ export async function custRequest(user: J, org: string, jobId: string, b: J): Pr
     if (ids.has(k) && n > 0) items[k] = Math.min(99, n);
   }
   if (!Object.keys(items).length) return { ok: false, message: "Tap + on at least one thing that's moving." };
+  // each bedroom (batch 27): the company's Bedroom items that are moving
+  const beds = bedsFor(items, b.beds, S.catalog.filter((i: J) => i && isBedCat(i.cat)).map((i: J) => String(i.id)));
   if (!name) return { ok: false, message: "Put in your name." };
   if (last10(phone).length < 10) return { ok: false, message: "Put in a phone number they can reach you at." };
   // a few a day, so a stuck button doesn't flood the office
@@ -4264,6 +4325,7 @@ export async function custRequest(user: J, org: string, jobId: string, b: J): Pr
   const ts = Date.now(), id = "r" + randToken() + randToken().slice(0, 4), d0 = c.job.d || {};
   const d: J = { name, phone, email: String(d0.email || user.email || ""), source: near ? "MoveCrew customer app" : "Customer app", moveDate: "", time: "", from, to, miles: "", milesOut: "", milesBack: "",
     flights: "", pack: false, crew: "", truckId: "", hoursOverride: "", discount: "", notes: note ? "From the customer: " + note : "", custom: {}, items, moveKind: "" };
+  if (beds.length) d.beds = beds;
   const quote = priceCalc(d, S);
   const job: J = {
     id, status: "lead", createdAt: ts, d: { ...d, items: Object.keys(items).map((k) => ({ id: k, q: items[k] })) }, quote,

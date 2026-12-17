@@ -33,6 +33,25 @@ The truck fee, stairs, packing, specialty items, discount and tax are the same f
 Dispatch board a mileage move still takes its hours plus the drive, so double-booking checks stay
 right.
 
+### Each bedroom its own room (Dec 16)
+
+Richie: "I would like the bedrooms to be separate on the inventory . Like master bedroom , bedroom 2 , bedroom 3".
+
+- The item lists (the office's **What is moving**, the crew's new quote on site and the customer's Book another move)
+  show **Master bedroom**, **Bedroom 2** and **Bedroom 3** where Setup's **Bedroom** room was, each with the Bedroom
+  things (beds, dressers, nightstands, the wardrobe), and **+ Add a bedroom** after the last one (up to 12). Each
+  bedroom counts its own ("3 items"), and its buttons say which bedroom ("Add one Nightstand in the bedroom 2").
+- What prices the move is still each item's total (`d.items`); `d.beds` splits Setup's Bedroom things by bedroom, the
+  Master bedroom first (`[{bedk:1, nightstand:2}, {bedq:1}]`). A count with no bedroom (an older job, a copy, a change
+  made somewhere else) shows in the Master bedroom; fewer than the bedrooms hold comes off the last ones (`bedsNorm`).
+  A job keeps its bedrooms up to the last one with something in it.
+- A job that was split reads room by room: the job sheet and the crew's card ("Sofa (3-seat) × 1. Master bedroom: King
+  bed (frame + mattress) × 1, Nightstand × 2. Bedroom 2: Queen bed (frame + mattress) × 1"), the crew's Loaded and
+  Delivered list (which bedroom under each bed), and the customer app. A job that was never split stays one list.
+- The server keeps them on a customer's request (`cust_request`'s `beds`) and on a new quote on site (`rq.d.beds`):
+  only Setup's Bedroom things that are moving, whole numbers, made to add up (`bedsFor`). The customer's copy of a move
+  has `beds` by name, so Copy your last move's inventory brings the bedrooms too.
+
 ### Dish packs
 
 A **dish pack** is on the box list with the other boxes (5.2 cu ft, from Nov 29; Richie: "they should have a special
@@ -231,8 +250,8 @@ When the crew shows up and the inventory isn't what was quoted, the crew lead ma
 the job card: **Items different? Make a new quote**, under the Quote part, before the move or during
 it (not once it's billed out).
 
-1. **Room by room.** Every room in the item list, with the quoted count for each item; the rooms with
-   something on the quote start open. **+** and **−** change the counts, and each changed item says
+1. **Room by room.** Every room in the item list, each bedroom its own (Dec 16), with the quoted count for each item;
+   the rooms with something on the quote start open. **+** and **−** change the counts, and each changed item says
    what it was ("was 1"). Stairs and packing are there too. The bar at the bottom shows the new price
    against the quote as you go.
 2. **Check it.** The old and new price and the difference, what's different ("+1 Sofa (3-seat)

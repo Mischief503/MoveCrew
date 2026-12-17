@@ -220,5 +220,25 @@ const send = (tok: string, rq: any, jobId = "j1") => app(tok, { action: "requote
   ok(r.status === 200 && r.body.ok, "the office itself doesn't need a yes");
 }
 
+/* ---------- batch 27: each bedroom its own room; a new quote on site brings its bedrooms ---------- */
+{
+  const job = fresh();
+  const cat = fn.priceSettings(clone(base.settings)).catalog, bed = (id: string) => cat.some((c: any) => c.id === id && c.cat === "Bedroom");
+  const inBed = base.expect.d.items.filter((x: any) => bed(x.id)), notBed = base.expect.d.items.find((x: any) => !bed(x.id));
+  ok(inBed.length > 0 && !!notBed, "batch 27: the sample's new quote has Bedroom things (" + inBed.map((x: any) => x.id).join(", ") + ")");
+  const split: any = {}; inBed.forEach((x: any) => { split[x.id] = x.q; });
+  const beds = [{}, split, { [notBed.id]: 1 }, { [inBed[0].id]: inBed[0].q + 5 }, { spaceship: 2 }, "junk", {}];
+  let r = await send("t-marcus", rqOf(job, { d: Object.assign(clone(base.expect.d), { beds }) }));
+  const j = doc("jobs/j1");
+  ok(r.status === 200 && r.body.ok && fn.canon(j.d.beds) === fn.canon([{}, split]), "saved with its bedrooms: only Bedroom things in Setup that are moving, whole numbers, the empty ones at the end dropped: " + JSON.stringify(j.d.beds));
+  ok(fn.canon(j.d.items) === fn.canon(base.expect.d.items) && j.quote.total === base.expect.q.total, "the bedrooms change nothing in the price");
+  fresh();
+  r = await send("t-marcus", rqOf(fresh(), {}));
+  ok(r.status === 200 && r.body.ok && !("beds" in doc("jobs/j1").d), "a new quote from an app without bedrooms leaves them as they were");
+  ok(fn.isBedCat("Bedroom") && fn.isBedCat("bedrooms") && fn.isBedCat("Master bedroom") && !fn.isBedCat("Bed linens") && !fn.isBedCat("Living room"), "Setup's Bedroom room, as the app finds it");
+  ok(fn.canon(fn.bedsNormS({ bedq: 3, dresser: 1 }, [{ bedq: 1 }, { bedq: 1, dresser: 2 }], ["bedq", "dresser"])) === fn.canon([{ bedq: 2 }, { bedq: 1, dresser: 1 }]),
+    "the bedrooms made to add up to the items, as the app does: more goes in the Master bedroom, fewer comes off the last");
+}
+
 console.log(`\nrequote server: ${passes} passed, ${failures} failed`);
 Deno.exit(failures ? 1 : 0);

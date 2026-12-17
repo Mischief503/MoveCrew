@@ -160,13 +160,13 @@ const isoIn = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return 
     ok(mc2.length === 2 && mc2[1].q === 'far' && hrows().join() === 'Far Away Movers About 203 mi away · Dallas', L('hosted: then her words go to the server: ' + hrows().join()));
     hfill('csaFindQ', ''); await sleep(800);
     H.click(h$$('#csaFindList [data-act="cs:pick"]').find((b) => b.dataset.org === ORG3)); await sleep(15);
-    ok(/Hill Country Movers ?About 8 mi away · San Marcos/.test(txt(h$('#cust .csmover'))) && h$('#csi_hc-bed') && h$('#csi_hc-bed').textContent === '2' && !h$('#csi_sofa3') &&
+    ok(/Hill Country Movers ?About 8 mi away · San Marcos/.test(txt(h$('#cust .csmover'))) && h$('#csi_hc-bed_b0') && h$('#csi_hc-bed_b0').textContent === '2' && !h$('#csi_sofa3') &&
       /Hill Country Movers doesn’t list one of the things you picked\. Find it again below, or pick what’s closest\./.test(txt(h$('#cust .note'))),
       L('hosted: she chose Hill Country Movers: their own list, her 2 queen beds carried over, and the sofa they don’t list is called out'));
     hfill('csaTo', '8 Elm St, Buda, TX'); hfill('csaD1', isoIn(10)); hfill('csaPhone', '512-555-0142');
     H.click('#cust [data-act="cs:againgo"]'); await sleep(200);
     const rq = calls.find((c) => c.action === 'cust_request');
-    ok(rq && rq.to_org === ORG3 && rq.via === 'search' && rq.jobId === 'd1' && JSON.stringify(rq.items) === '{"hc-bed":2}' && /Sent!/.test(txt(h$('#cust'))),
+    ok(rq && rq.to_org === ORG3 && rq.via === 'search' && rq.jobId === 'd1' && JSON.stringify(rq.items) === '{"hc-bed":2}' && JSON.stringify(rq.beds) === '[{"hc-bed":2}]' && /Sent!/.test(txt(h$('#cust'))),
       L('hosted: the request goes to Hill Country Movers, saying she found them in a search, with their items'));
     ok(!H.errors.length, L('hosted: no script errors: ' + H.errors.slice(0, 2).join(' | ')));
   }

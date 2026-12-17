@@ -829,5 +829,29 @@ DB.docs = DB.docs.filter((x) => x.path !== "jobs/st1");
   DB.docs = DB.docs.filter((x) => !(x.org_id === ORG3 && x.collection === "jobs"));
 }
 
+/* ---------- batch 27 (Dec 16): each bedroom its own room ---------- */
+{
+  DB.docs = DB.docs.filter((x) => !(x.collection === "jobs" && x.data && x.data.req && x.data.req.by === "customer"));   // today's requests so far (a few a day)
+  const before = DB.docs.filter((x) => x.org_id === ORG && x.collection === "jobs").map((x) => x.doc_id);
+  r = await app("tok-priya", reqOf({ beds: [{ bedq: 1 }, { bedq: 1, dresser: 1, sofa3: 1 }, { nosuch: 2 }, "junk", { dresser: 4 }, {}] }));
+  const nl = DB.docs.find((x) => x.org_id === ORG && x.collection === "jobs" && before.indexOf(x.doc_id) < 0);
+  ok(r.body.ok && nl && fn.canon(nl.data.d.beds) === fn.canon([{ bedq: 1 }, { bedq: 1, dresser: 1 }]),
+    "batch 27: a request keeps its bedrooms: only the company's Bedroom things that are moving, adding up to them: " + JSON.stringify(nl && nl.data.d.beds));
+  ok(nl && nl.data.d.items.find((x: any) => x.id === "bedq").q === 2 && nl.data.items.find((x: any) => x.id === "bedq").qty === 2, "and its counts are the totals, as before");
+  // the customer's copy reads it room by room
+  r = await app("tok-priya", { action: "cust_list" });
+  const mv = r.body.moves.find((m: any) => m.id === (nl && nl.doc_id));
+  ok(mv && fn.canon(mv.beds) === fn.canon([[{ name: "Queen bed (frame + mattress)", qty: 1 }], [{ name: "Queen bed (frame + mattress)", qty: 1 }, { name: "Dresser (6-drawer)", qty: 1 }]]),
+    "the customer's copy has each bedroom, by name: " + JSON.stringify(mv && mv.beds));
+  const old = r.body.moves.find((m: any) => m.id === "d1");
+  ok(old && Array.isArray(old.beds) && old.beds.length === 0, "a move that was never split: no bedrooms");
+  if (nl) DB.docs = DB.docs.filter((x) => x !== nl);
+  const b4 = DB.docs.filter((x) => x.org_id === ORG && x.collection === "jobs").map((x) => x.doc_id);
+  r = await app("tok-priya", reqOf({ beds: "all of them", d1: dayN(15), d2: dayN(16) }));
+  const nl2 = DB.docs.find((x) => x.org_id === ORG && x.collection === "jobs" && b4.indexOf(x.doc_id) < 0);
+  ok(r.body.ok && nl2 && !("beds" in nl2.data.d), "bedrooms that aren't a list: none kept, the request still goes");
+  if (nl2) DB.docs = DB.docs.filter((x) => x !== nl2);
+}
+
 console.log(`\ncust: ${passes} passed, ${failures} failed`);
 if (failures) Deno.exit(1);
